@@ -1,0 +1,144 @@
+---
+title: "Inter-Process Communication"
+subtitle: "Operating Systems --- Lecture 10"
+format:
+  revealjs:
+    theme: default
+    slide-number: c/t
+    code-line-numbers: false
+    slide-level: 2
+    width: 1280
+    height: 720
+    embed-resources: true
+    link-external-newwindow: true
+  beamer:
+    aspectratio: 169
+    slide-level: 2
+---
+
+## One line of Python {background-color="#f7f7f7"}
+
+```python
+with subprocess.Popen(["grep", "a"], stdin=subprocess.PIPE, stdout=subprocess.PIPE) as proc:
+    proc.stdin.write(b"gimme banners\n")
+    proc.stdin.write(b"leave now\n")
+    proc.stdin.write(b"never return\n")
+```
+
+```text
+$ python3 run_grep_input.py
+Three lines sent to grep. Press ENTER to continue ...
+grep sent back: gimme banners
+grep sent back: leave now
+```
+
+Two processes. Neither can touch a byte of the other.
+Where were the lines, on the way?
+
+::: {.notes}
+lsof on a chat client first, counted by type. Then this, and lsof on both processes from the second terminal: match the NODE column.
+:::
+
+## Two processes, two pipes
+
+![](../media/00-pitch/popen.svg){fig-align="center" width="92%"}
+
+::: {.notes}
+How did grep get a pipe at 0 and 1? It never asked for one. Leave it open until part 05.
+:::
+
+## The story
+
+![](../media/00-pitch/storyline.svg){fig-align="center" width="78%"}
+
+## Two tables, one channel
+
+![](../media/01-channels/two-tables.svg){fig-align="center" width="90%"}
+
+::: {.notes}
+sleep 60 | sleep 60 &, then ls -l /proc/$(jobs -p)/fd and /proc/$!/fd. Same pipe:[N]. Then /proc/$$/fd: the shell has none.
+:::
+
+## Data that stays, data that passes
+
+![](../media/02-stream-block/stream-vs-block.svg){fig-align="center" width="90%"}
+
+::: {.notes}
+./seek < digits.txt, then ask for the second read before cat digits.txt | ./seek, then ./seek and eight letters. Stream is the opposite of block here; stream sockets are lecture 11.
+:::
+
+## A ring buffer
+
+![](../media/02-stream-block/ring-buffer.svg){fig-align="center" width="86%"}
+
+::: {.notes}
+./ring-buffer. Stop at [tello, s]: what does the receiver get next? Fourteen bytes through eight slots.
+:::
+
+## Who does the waiting?
+
+![](../media/03-inter-process-channels/three-ways.svg){fig-align="center" width="90%"}
+
+::: {.notes}
+Take guesses for the number of reads, then make run in three-ways. The bytes were never the problem.
+:::
+
+## Two endpoints and a buffer
+
+![](../media/03-inter-process-channels/send-receive.svg){fig-align="center" width="90%"}
+
+::: {.notes}
+The hand-made buffer, moved into the kernel. Blocked, lecture 07: the 0.00 s. The break goes here.
+:::
+
+## One buffer, or four
+
+![](../media/04-pipe-ops/pipe-vs-socket.svg){fig-align="center" width="90%"}
+
+## Finding the channel
+
+![](../media/04-pipe-ops/attach.svg){fig-align="center" width="94%"}
+
+::: {.notes}
+./client_server: why 3, 4, 5, 6? Then ./server and ./client in two terminals. Then ./pipe-capacity and yes | head -1.
+:::
+
+## When an end closes
+
+![](../media/04-pipe-ops/pipe-ends.svg){fig-align="center" width="90%"}
+
+::: {.notes}
+./pipe-ends, and let the two seconds pass. Show the one line between scenarios 1 and 2. Close the ends you do not use.
+:::
+
+## `ls > out.txt`
+
+![](../media/05-redirect/redirection.svg){fig-align="center" width="90%"}
+
+::: {.notes}
+./redirect_stdout, cat out.txt. Then ./redirect_child_stdout: where did the parent's last line go? fork() copies the table, exec() keeps it.
+:::
+
+## `./writer | ./reader`
+
+![](../media/05-redirect/pipe-operator.svg){fig-align="center" width="88%"}
+
+::: {.notes}
+./manager, then the two strace commands side by side: the same calls, line for line. Then the lsof listing of the pitch again.
+:::
+
+## {background-color="#f7f7f7"}
+
+::: {style="font-size: 1.2em; text-align: center; margin-top: 1.2em;"}
+**Processes talk through a buffer that the kernel keeps.**
+
+It has an end in each of their descriptor tables.
+
+The kernel makes each wait for the other.
+
+Whoever sets up the tables decides who talks to whom: the programs only read and write.
+:::
+
+::: {.notes}
+The line of Python: two pipes, a child, two dup2()s, an exec(). Next time: channels that leave the machine.
+:::

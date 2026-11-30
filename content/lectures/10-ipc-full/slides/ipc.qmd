@@ -1,0 +1,526 @@
+---
+title: "Inter-Process Communication"
+subtitle: "Operating Systems --- Lecture 10"
+format:
+  revealjs:
+    theme: default
+    slide-number: c/t
+    code-line-numbers: false
+    slide-level: 2
+    incremental: false
+    width: 1280
+    height: 720
+    embed-resources: true
+    link-external-newwindow: true
+  beamer:
+    aspectratio: 169
+    slide-level: 2
+---
+
+# 00. Pitch
+
+## A program that is mostly connections
+
+```text
+$ lsof -p $(pidof -s Discord) -a -d 0-1023
+COMMAND    PID    USER  FD      TYPE             DEVICE SIZE/OFF    NODE NAME
+Discord 179400 student  0r       CHR                1,3      0t0       5 /dev/null
+Discord 179400 student  1u      unix 0x0000000000000000      0t0    6038 type=STREAM (CONNECTED)
+Discord 179400 student  2u      unix 0x0000000000000000      0t0    6039 type=STREAM (CONNECTED)
+[...]
+Discord 179400 student 16r      FIFO               0,15      0t0 1600332 pipe
+Discord 179400 student 17w      FIFO               0,15      0t0 1600332 pipe
+```
+
+Its first 39 descriptors:
+
+| `TYPE` | Entries | The other end |
+| --- | ---: | --- |
+| `REG` | 8 | a file |
+| `unix` | 9 | a process |
+| `FIFO` | 4 | a process, through a pipe |
+| `CHR`, `a_inode` | 18 | a device, or a kernel object |
+
+::: {.notes}
+Thirteen of 39 lead to other processes, and even 1 and 2 are sockets. Programs are built out of processes that talk.
+:::
+
+## One line of Python
+
+```python
+with subprocess.Popen(["grep", "a"], stdin=subprocess.PIPE, stdout=subprocess.PIPE) as proc:
+    proc.stdin.write(b"gimme banners\n")
+    proc.stdin.write(b"leave now\n")
+    proc.stdin.write(b"never return\n")
+```
+
+```text
+$ python3 run_grep_input.py
+Three lines sent to grep. Press ENTER to continue ...
+grep sent back: gimme banners
+grep sent back: leave now
+```
+
+Two processes. Neither can touch a byte of the other.
+
+::: {.notes}
+Python did not search anything. Lecture 04: separate address spaces. So where were the lines, on the way?
+:::
+
+## What is between them
+
+```text
+$ lsof -p 779496 -a -d 0-1023
+COMMAND    PID    USER   FD   TYPE DEVICE SIZE/OFF    NODE NAME
+python3 779496 student    0u   CHR  136,1      0t0       4 /dev/pts/1
+python3 779496 student    1u   CHR  136,1      0t0       4 /dev/pts/1
+python3 779496 student    2u   CHR  136,1      0t0       4 /dev/pts/1
+python3 779496 student    4w  FIFO   0,15      0t0 1886557 pipe
+python3 779496 student    5r  FIFO   0,15      0t0 1886558 pipe
+$ lsof -p 779498 -a -d 0-1023
+COMMAND    PID    USER   FD   TYPE DEVICE SIZE/OFF    NODE NAME
+grep    779498 student    0r  FIFO   0,15      0t0 1886557 pipe
+grep    779498 student    1w  FIFO   0,15      0t0 1886558 pipe
+grep    779498 student    2u   CHR  136,1      0t0       4 /dev/pts/1
+```
+
+::: {.notes}
+Match the NODE column: 1886557 is written by Python at 4 and read by grep at 0; 1886558 goes back. How did grep get a pipe at 0? Leave it open.
+:::
+
+## Two processes, two pipes
+
+![](../media/00-pitch/popen.svg){fig-align="center" width="92%"}
+
+## The story
+
+![](../media/00-pitch/storyline.svg){fig-align="center" width="78%"}
+
+# 01. Channels, where we left them
+
+## A number, a table, a channel
+
+From lecture 09:
+
+* A process holds an I/O channel as a **file descriptor**, a small integer.
+* The descriptor is an index in the **file descriptor table**, kept by the kernel, one per process.
+* An entry points to a **channel** structure in the kernel, or is empty.
+
+Three rules, all used today:
+
+* a new channel gets the **lowest free entry**;
+* **`fork()` copies the table**;
+* **several entries can lead to one channel**, which lives until the last is closed.
+
+## Two tables, one channel
+
+![](../media/01-channels/two-tables.svg){fig-align="center" width="90%"}
+
+::: {.notes}
+That is all inter-process communication is, at this level. The rest is which kind of channel, how the second process gets its entry, and what the kernel does in the middle.
+:::
+
+## A pipeline, seen from the tables
+
+```text
+$ sleep 60 | sleep 60 &
+$ ls -l /proc/$(jobs -p)/fd
+lrwx------ 1 student student 64 Nov 29 12:09 0 -> /dev/pts/1
+l-wx------ 1 student student 64 Nov 29 12:09 1 -> 'pipe:[1880632]'
+lrwx------ 1 student student 64 Nov 29 12:09 2 -> /dev/pts/1
+$ ls -l /proc/$!/fd
+lr-x------ 1 student student 64 Nov 29 12:09 0 -> 'pipe:[1880632]'
+lrwx------ 1 student student 64 Nov 29 12:09 1 -> /dev/pts/1
+lrwx------ 1 student student 64 Nov 29 12:09 2 -> /dev/pts/1
+```
+
+`sleep` opens nothing. Who put a pipe at its entry 1?
+
+::: {.notes}
+jobs -p is the first process of the pipeline, $! the last. Then ls -l /proc/$$/fd: the shell has no pipe. Answer in part 05.
+:::
+
+# 02. Stream and block channels
+
+## One program, three channels
+
+```text
+$ ./seek < digits.txt
+descriptor 0 leads to a regular file, of size 17
+read(0, buffer, 4) = 4: "0123"
+lseek(0, 0, SEEK_SET) = 0
+read(0, buffer, 4) = 4: "0123"
+$ cat digits.txt | ./seek
+descriptor 0 leads to a pipe or a FIFO, of size 0
+read(0, buffer, 4) = 4: "0123"
+lseek(0, 0, SEEK_SET) refused: Illegal seek
+read(0, buffer, 4) = 4: "4567"
+```
+
+A terminal behaves as the pipe does.
+
+::: {.notes}
+Ask for the second read on the pipe before running it. Then ./seek with nothing and eight letters typed.
+:::
+
+## Data that stays, data that passes
+
+![](../media/02-stream-block/stream-vs-block.svg){fig-align="center" width="90%"}
+
+## Block and stream {.smaller}
+
+| | Block channel | Stream channel |
+| --- | --- | --- |
+| the data | stays | passes |
+| order | any, by position | the order it was sent in |
+| reading twice | yes, after a seek | no |
+| seek | moves the file pointer | fails with `ESPIPE` |
+| size | the size of the file | none |
+| the buffer | a copy of a part of the device | the channel itself |
+| examples | file, directory, disk | pipe, FIFO, socket, terminal |
+
+"Stream" is the opposite of "block" here. Stream and datagram *sockets* are lecture 11, and both are stream channels.
+
+## A ring buffer
+
+![](../media/02-stream-block/ring-buffer.svg){fig-align="center" width="86%"}
+
+::: {.notes}
+An array and three numbers. Full: the sender sleeps. Empty: the receiver sleeps. Lab 08's producer and consumer, with lecture 08's mutex.
+:::
+
+## Fourteen bytes through eight slots
+
+```text
+$ ./ring-buffer
+a ring buffer of 8 bytes, and a message of 14
+recv       the buffer is empty: sleep
+send 'H'   [H.......]   filled: 1
+[...]
+send 's'   [Hello, s]   filled: 8
+send       the buffer is full: sleep
+recv 'H'   [.ello, s]   filled: 7
+send 't'   [tello, s]   filled: 8
+send       the buffer is full: sleep
+recv 'e'   [t.llo, s]   filled: 7
+[...]
+recv '!'   [........]   filled: 0
+```
+
+The buffer limits what is in transit, and not what passes.
+
+::: {.notes}
+Stop at [tello, s]: what does the receiver get next? It follows its index, not the array. Two threads share the buffer; two processes share nothing, so where does it go?
+:::
+
+# 03. Inter-process channels
+
+## Why not a file, or memory?
+
+```text
+$ make run
+via_file           got "Hello, process!" after 1.00 s:     9,158,420 read calls, 1.00 s of CPU
+via_shared_memory  got "Hello, process!" after 1.00 s: 2,021,910,147 looks at a flag, 1.00 s of CPU
+via_pipe           got "Hello, process!" after 1.00 s:             1 read call, 0.00 s of CPU
+```
+
+The sender needs one second. The receiver counts what it does meanwhile.
+
+::: {.notes}
+Take guesses for the first number before running. All three deliver after one second; two of them burn a processor to do it.
+:::
+
+## Who does the waiting
+
+![](../media/03-inter-process-channels/three-ways.svg){fig-align="center" width="90%"}
+
+::: {.notes}
+Files and memory are fine places for data. What is missing is the notification. It can be added, with a semaphore in the shared page; a channel comes with it.
+:::
+
+## Two endpoints and a buffer
+
+![](../media/03-inter-process-channels/send-receive.svg){fig-align="center" width="90%"}
+
+## An inter-process channel
+
+* A **stream** channel with a process at each end.
+* Two **endpoints**, one per process, each held as a file descriptor.
+* A **ring buffer**, kept by the kernel.
+* Two operations: **send** copies bytes in, **receive** copies bytes out.
+  On a pipe: `write()` and `read()`. On a socket: also `send()` and `recv()`.
+* The **kernel** does the waiting and the waking.
+
+One process **creates** the channel; the other **attaches** to it, and needs an identifier both know.
+
+::: {.notes}
+Copied twice, paced by the buffer, and the two processes need not know each other. A process waiting on a pipe is blocked, lecture 07: the 0.00 s.
+:::
+
+# 04. Pipes and buffers
+
+## One buffer, or four
+
+![](../media/04-pipe-ops/pipe-vs-socket.svg){fig-align="center" width="90%"}
+
+## Finding the channel
+
+![](../media/04-pipe-ops/attach.svg){fig-align="center" width="94%"}
+
+::: {.notes}
+A pipe has no name: you are born with it. A FIFO is a pipe with a path. The last two rows are lecture 11.
+:::
+
+## A request and a reply, through pipes
+
+```text
+$ ./client_server
+pipe() = read end 3, write end 4: to the server
+pipe() = read end 5, write end 6: from the server
+[server 779111] read(3)  = 7: gogogo
+[server 779111] write(6) = 7: GOGOGO
+[client 779121] write(4) = 7: gogogo
+[client 779121] read(5)  = 7: GOGOGO
+```
+
+`pipe()` before `fork()`: both processes have all four descriptors, and each closes two.
+
+::: {.notes}
+Why 3, 4, 5, 6? Lecture 09. The server's read(3) was reached before the client wrote: it waited.
+:::
+
+## The same, between strangers
+
+```text
+$ ./server
+[server] mkfifo("to_server.fifo") done
+[server] mkfifo("from_server.fifo") done
+[server] open("to_server.fifo", O_RDONLY) ...
+```
+
+```text
+$ ls -l *.fifo
+prw-r--r-- 1 student student 0 Nov 29 12:05 from_server.fifo
+prw-r--r-- 1 student student 0 Nov 29 12:05 to_server.fifo
+$ ./client
+[client] open("to_server.fifo", O_WRONLY) = 3
+[client] write(3) = 7: gogogo
+[client] open("from_server.fifo", O_RDONLY) = 4
+[client] read(4)  = 7: GOGOGO
+```
+
+::: {.notes}
+What the two programs share is two names. open() of a FIFO waits for the other end.
+:::
+
+## How much a pipe holds
+
+```text
+$ ./pipe-capacity
+pipe() = read end 3, write end 4
+fcntl(4, F_GETPIPE_SZ) = 65536: the size of the buffer
+
+1. nobody reads; write 4096 bytes at a time, without waiting
+   16 writes went through: 65536 bytes
+   write(4) = -1: Resource temporarily unavailable
+   ioctl(3, FIONREAD): 65536 bytes wait in the pipe
+
+2. the same write, allowed to wait; a child reads 4096 bytes after a second
+   write(4) = 4096, after 1.00 s
+```
+
+64 KiB. Then the writer sleeps: this is what stops `yes | head -1`.
+
+::: {.notes}
+"Full: the sender sleeps", measured. Flow control that nobody programmed.
+:::
+
+## When an end closes
+
+```text
+$ ./pipe-ends
+1. the writer closes its end
+   [writer] write(4) = 3, close(4)
+   [reader] read(3) = 3: abc
+   [reader] read(3) = 0: every write end is closed
+2. the same, but the reader kept its copy of the write end
+   [writer] write(4) = 3, close(4)
+   [reader] read(3) = 3: abc
+   [reader] read(3) ... still waiting after 2 seconds
+3. nobody has the read end open, and the writer writes
+   [writer] killed by signal 13: Broken pipe
+4. the same, with SIGPIPE ignored
+   [writer] write(4) = -1: Broken pipe
+```
+
+::: {.notes}
+One line of source between scenarios 1 and 2. No error, no crash: a process that waits for itself.
+:::
+
+## Close the ends you do not use
+
+![](../media/04-pipe-ops/pipe-ends.svg){fig-align="center" width="90%"}
+
+# 05. Redirection
+
+## Changing the table, not the program
+
+```c
+int dup2(int oldfd, int newfd);   /* make entry newfd point where entry oldfd points */
+```
+
+```text
+$ ./redirect_stdout
+open("out.txt", O_WRONLY | O_CREAT | O_TRUNC) = 3
+dup2(3, 1) = 1
+close(3) = 0
+puts("Hello, World!") done
+$ cat out.txt
+Hello, World!
+```
+
+The C library still made the call it always makes: `write(1, "Hello, World!\n", 14)`.
+
+::: {.notes}
+printf writes to 1, and 1 is whatever the table says. dup2 changes what the table says.
+:::
+
+## `ls > out.txt`
+
+![](../media/05-redirect/redirection.svg){fig-align="center" width="90%"}
+
+## In the child, before `exec()`
+
+* `fork()` **copies** the table.
+* `exec()` **keeps** the table.
+
+Between the two, the process is new and the code is still the shell's.
+
+```text
+$ ./redirect_child_stdout
+[parent 779649] open("out.txt") = 3
+[child  779650] dup2(3, 1), close(3), exec ls
+[parent 779649] the child ended; this line is on the terminal
+```
+
+`ls` wrote to descriptor 1, as always, and the listing is in `out.txt`.
+
+::: {.notes}
+ls has no idea. Where did the parent's last line go, and why? Two tables since fork().
+:::
+
+## The redirections of the shell
+
+Each is done in the child, before `exec()`.
+
+| Shell | Open the file for | Then |
+| --- | --- | --- |
+| `cmd > file` | writing, emptied first | `dup2(fd, 1)`, `close(fd)` |
+| `cmd >> file` | writing, at the end | `dup2(fd, 1)`, `close(fd)` |
+| `cmd < file` | reading | `dup2(fd, 0)`, `close(fd)` |
+| `cmd 2> file` | writing, emptied first | `dup2(fd, 2)`, `close(fd)` |
+| `cmd 2>&1` | -- | `dup2(1, 2)` |
+
+::: {.notes}
+The old way: close(1), then open(), which lands on 1 by the lowest-free-entry rule of lecture 09. dup2() does it in one step.
+:::
+
+## The pipe operator
+
+![](../media/05-redirect/pipe-operator.svg){fig-align="center" width="88%"}
+
+## `./writer | ./reader`, by hand
+
+```text
+$ ./manager
+[manager 779402] pipe() = read end 3, write end 4
+[./writer 779403] dup2(4, 1), close(3), close(4), exec
+[./reader 779404] dup2(3, 0), close(3), close(4), exec
+Message is: Hello, world!
+[manager 779402] both children ended
+```
+
+Three copies of the write end after the two `fork()`s.
+`reader` gets its 0 only when all three are closed: the manager must close its own.
+
+::: {.notes}
+Go back to pipe-ends, scenario 2, by name. The closing is not tidiness.
+:::
+
+## The manager, and the shell
+
+```text
+$ strace -f -o trace.txt -e trace=pipe2,clone,dup2,execve ./manager
+781123 pipe2([3, 4], 0)                 = 0
+781123 clone([...])                     = 781124
+781123 clone([...])                     = 781125
+781124 dup2(4, 1)                       = 1
+781124 execve("./writer", [...])        = 0
+781125 dup2(3, 0)                       = 0
+781125 execve("./reader", [...])        = 0
+```
+
+```text
+$ strace -f -o trace.txt -e trace=pipe2,clone,dup2,execve bash -c './writer | ./reader'
+781057 pipe2([3, 4], 0)                 = 0
+781057 clone([...])                     = 781058
+781057 clone([...])                     = 781059
+781058 dup2(4, 1)                       = 1
+781058 execve("./writer", [...])        = 0
+781059 dup2(3, 0)                       = 0
+781059 execve("./reader", [...])        = 0
+```
+
+::: {.notes}
+The traces are cut down to the four calls; the full ones are in the demo README. The same calls, the same arguments, the same order. That is what | is.
+:::
+
+## The pitch, again
+
+`subprocess.Popen(["grep", "a"], stdin=subprocess.PIPE, stdout=subprocess.PIPE)`
+
+1. `pipe()`, twice.
+1. A child. In it, before `grep` starts: entry 0 to the read end of the first pipe, entry 1 to the write end of the second, the rest closed.
+1. `exec()` of `grep`.
+1. In the parent: the two ends that went to the child are closed; the other two are `proc.stdin` and `proc.stdout`.
+
+::: {.notes}
+Put the lsof listing of the pitch back up: 4w and 5r in Python, 0r and 1w in grep.
+:::
+
+# 06. Conclusion
+
+## What the lecture said {.smaller}
+
+* Two processes communicate when entries of their **descriptor tables** lead to one channel.
+* **Block** channels: data stays, with positions. **Stream** channels: data passes, in order, once.
+* A stream channel is a **ring buffer**: full, the sender waits; empty, the receiver waits.
+* An **inter-process channel**: two endpoints, **send** and **receive**, and the kernel does the waiting.
+* A **pipe**: one buffer, one way. **Sockets**: four buffers, both ways.
+* Found by **inheritance** (pipe), a **path** (FIFO, Unix socket), **addresses and ports** (network socket).
+* `read()` returns 0 when every write end is closed: **close the ends you do not use**.
+* **Redirection**: `dup2()`, between `fork()` and `exec()`. `>` and `|` are built from it.
+
+## {background-color="#f7f7f7"}
+
+::: {style="font-size: 1.2em; text-align: center; margin-top: 1.2em;"}
+**Processes talk through a buffer that the kernel keeps.**
+
+It has an end in each of their descriptor tables.
+
+The kernel makes each wait for the other.
+
+Whoever sets up the tables decides who talks to whom: the programs only read and write.
+:::
+
+::: {.notes}
+The line of Python did all of it: two pipes, a child, two dup2()s, an exec(). Next time: channels that leave the machine.
+:::
+
+## Where this goes next
+
+* **Lab 10:** `pipe()`, `dup2()`, and a shell that does `>` and `|`.
+* **The minishell assignment:** redirections and pipelines of any length.
+* **Lecture 11:** sockets, addresses and ports; the four buffers; stream and datagram.
+
+Reading: Kerrisk, *The Linux Programming Interface*, chapters 43 and 44 and section 5.5; OSTEP chapter 5.

@@ -1,144 +1,145 @@
-# The | (pipe) Operator
+# Demo: The Pipe Operator, Written Out
 
-The `|` (_pipe_) operator used in the shell redirects the standard output of one command to the standard input of another command.
-When using:
+Three programs: one writes to its standard output, one reads its standard input, and a third connects them the way a shell does for `|`.
 
-```console
-writer | reader
-```
+## Goal
 
-the standard output of `writer` is passed to a pipe, from where it is read by `reader` with a redirected standard input.
+See that `a | b` is one pipe, two children, a `dup2()` in each, and every other copy of the pipe closed, and that neither `a` nor `b` takes any part in it.
 
-In the current demo, we use a manager program, to start two new processes: a reader and a writer.
+## Background
 
-Build the three programs:
+| Program | What it does |
+| --- | --- |
+| `writer` | writes `Hello, world!` to descriptor 1 |
+| `reader` | reads descriptor 0 until `read()` returns 0, and prints `Message is:` with what it read |
+| `manager` | creates a pipe and two children, connects the first child's entry 1 and the second child's entry 0 to the pipe, and runs `writer` and `reader` in them |
+
+`writer` and `reader` work on their own.
+`./writer` prints the message on the terminal, `./reader` waits for you to type, and `./writer | ./reader` in a shell connects them.
+`manager` replaces the shell in that last command.
+
+The calls it needs were all met already.
+
+| Call | From | What it gives |
+| --- | --- | --- |
+| `pipe()` | part 04 | a pipe, with both ends in this process |
+| `fork()` | lecture 06 | a child with a copy of the table, and so of both ends |
+| `dup2()` | the [redirect demo](../redirect-stdout) | an end of the pipe at entry 0 or 1 |
+| `exec()` | lecture 06 | another program, with the table as it was left |
+
+`manager` reports its steps on the standard error.
+
+## Build and run
 
 ```console
 make
+./writer
+./writer | ./reader
+./manager
 ```
 
-Run the `manager` and see how the message is printed by `reader`, after it received it by pipe from `writer`:
+## Results and explanations
 
-```console
-$ ./manager
+```text
+$ ./writer | ./reader
 Message is: Hello, world!
+$ ./manager
+[manager 779402] pipe() = read end 3, write end 4
+[./writer 779403] dup2(4, 1), close(3), close(4), exec
+[./reader 779404] dup2(3, 0), close(3), close(4), exec
+Message is: Hello, world!
+[manager 779402] both children ended
 ```
 
-To get a better view of what is happening, we use `strace`:
+The same result, by hand.
 
-```console
-$ strace -f -e clone,execve,dup2,pipe2,close,exit_group,waitpid,write ./manager
-execve("./manager", ["./manager"], 0x7ffc1a95b2b8 /* 59 vars */) = 0
-close(3)                                = 0
-close(3)                                = 0
-pipe2([3, 4], 0)                        = 0
-clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLD, child_tidptr=0x7de6096c7a10) = 225425
-clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLDstrace: Process 225426 attached
-strace: Process 225425 attached
-, child_tidptr=0x7de6096c7a10) = 225426
-[pid 225424] close(3)                   = 0
-[pid 225424] close(4 <unfinished ...>
-[pid 225426] close(3 <unfinished ...>
-[pid 225424] <... close resumed>)       = 0
-[pid 225426] <... close resumed>)       = 0
-[pid 225426] dup2(4, 1)                 = 1
-[pid 225425] close(4 <unfinished ...>
-[pid 225426] execve("./writer", ["./writer"], 0x7ffd51ccdd98 /* 59 vars */ <unfinished ...>
-[pid 225425] <... close resumed>)       = 0
-[pid 225425] dup2(3, 0)                 = 0
-[pid 225426] <... execve resumed>)      = 0
-[pid 225425] execve("./reader", ["./reader"], 0x7ffd51ccdd98 /* 59 vars */ <unfinished ...>
-[pid 225426] close(3)                   = 0
-[pid 225425] <... execve resumed>)      = 0
-[pid 225426] close(3)                   = 0
-[pid 225425] close(4)                   = 0
-[pid 225425] close(4)                   = 0
-[pid 225426] write(1, "Hello, world!\0", 14) = 14
-[pid 225426] exit_group(0)              = ?
-[pid 225426] +++ exited with 0 +++
-[pid 225424] --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=225426, si_uid=1000, si_status=0, si_utime=0, si_stime=0} ---
-[pid 225425] write(1, "Message is: Hello, world!\n", 26Message is: Hello, world!
-) = 26
-[pid 225425] exit_group(0)              = ?
-[pid 225425] +++ exited with 0 +++
---- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=225425, si_uid=1000, si_status=0, si_utime=0, si_stime=0} ---
-exit_group(0)                           = ?
-+++ exited with 0 +++
-```
+1. **`pipe()`.**
+   The manager has the read end at 3 and the write end at 4.
+1. **`fork()`, twice.**
+   Each child starts with a copy of the manager's table: 0, 1 and 2 to the terminal, 3 and 4 to the pipe.
+   There are now three descriptors on each end of the pipe.
+1. **`dup2()`, in each child.**
+   The first child points its entry 1 at the write end; the second points its entry 0 at the read end.
+1. **`close()`, everywhere.**
+   Each child closes its entries 3 and 4, which it no longer needs: the end it uses is at 0 or 1 now.
+   The manager closes its own 3 and 4, since it uses neither end.
+   One descriptor is left on each end.
+1. **`exec()`, in each child.**
+   `writer` starts with a pipe at entry 1, and `reader` with the same pipe at entry 0.
 
-From the `strace` output we can see a correspondence with the source code:
+`reader` reads until `read()` returns 0, and that happens when every write end is closed.
+`writer` holds the last one, at its entry 1, and when `writer` ends the kernel closes it.
+`reader` gets the 0, prints, and ends.
 
-1. The `manager` creates a pipe - the descriptors are 3 and 4.
-1. The `manager`program starts two processes.
-1. Each processes closes the non-used part of the pipe.
-   And then it redirects (with `dup2()`) either standard output (`writer`) or standard input (`reader`) to the pipe.
-1. Each process uses `exec()` to run the corresponding executable (`writer` or `reader`).
-1. The `writer` process (PID `225426`) writes the message to the standard output file descriptor (`1`), now redirected to a pipe.
-1. The `reader` process (PID `225425`) writes the message to the actual standard output.
+### The same, by the shell
 
-We can observe a similar behavior by tracing the shell.
+`strace` can follow both, with `-f` to follow the children and `-o` to keep the trace out of the way of the output.
 
-We need two consoles.
-On one console, we find the PID of the shell process:
-
-```console
-$ echo $$
-7728
-```
-
-On another console we trace the first shell process:
-
-```console
-$ sudo strace -f -e clone,execve,dup2,pipe2,close,exit_group,waitpid,write -p 7728
+```text
+$ strace -f -o trace.txt -e trace=pipe2,clone,dup2,execve ./manager
 [...]
-pipe2([3, 4], 0)                        = 0
-pipe2([5, 6], 0)                        = 0
-clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLD, child_tidptr=0x7f7789e98a10) = 225708
-strace: Process 225708 attached
-[pid  7728] close(4)                    = 0
-[pid  7728] close(4)                    = -1 EBADF (Bad file descriptor)
-[pid  7728] clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLD <unfinished ...>
-[pid 225708] close(6)                   = 0
-strace: Process 225709 attached
-[pid  7728] <... clone resumed>, child_tidptr=0x7f7789e98a10) = 225709
-[pid  7728] close(3)                    = 0
-[pid  7728] close(5)                    = 0
-[pid  7728] close(6)                    = 0
-[pid 225709] close(5)                   = 0
-[pid 225709] close(6)                   = 0
-[pid 225709] dup2(3, 0 <unfinished ...>
-[pid 225708] close(5 <unfinished ...>
-[pid 225709] <... dup2 resumed>)        = 0
-[pid 225709] close(3 <unfinished ...>
-[pid 225708] <... close resumed>)       = 0
-[pid 225709] <... close resumed>)       = 0
-[pid 225708] close(3)                   = 0
-[pid 225708] dup2(4, 1)                 = 1
-[pid 225708] close(4)                   = 0
-[pid 225709] execve("./reader", ["./reader"], 0x5a3be1a47ca0 /* 59 vars */ <unfinished ...>
-[pid 225708] execve("./writer", ["./writer"], 0x5a3be1a47ca0 /* 59 vars */ <unfinished ...>
-[pid 225709] <... execve resumed>)      = 0
-[pid 225708] <... execve resumed>)      = 0
-[pid 225709] close(3 <unfinished ...>
-[pid 225708] close(3 <unfinished ...>
-[pid 225709] <... close resumed>)       = 0
-[pid 225708] <... close resumed>)       = 0
-[pid 225708] close(3 <unfinished ...>
-[pid 225709] close(3 <unfinished ...>
-[pid 225708] <... close resumed>)       = 0
-[pid 225709] <... close resumed>)       = 0
-[pid 225708] write(1, "Hello, world!\0", 14) = 14
-[pid 225708] exit_group(0)              = ?
-[pid 225709] write(1, "Message is: Hello, world!\n", 26) = 26
-[pid 225709] exit_group(0)              = ?
-[pid 225708] +++ exited with 0 +++
-[pid 225709] +++ exited with 0 +++
+$ cat trace.txt
+781123 execve("./manager", ["./manager"], 0x7ffdc839d388 /* 55 vars */) = 0
+781123 pipe2([3, 4], 0)                 = 0
+781123 clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLD, child_tidptr=0x7fc03833ea10) = 781124
+781123 clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLD, child_tidptr=0x7fc03833ea10) = 781125
+781124 dup2(4, 1)                       = 1
+781124 execve("./writer", ["./writer"], 0x7ffd28b59f38 /* 55 vars */ <unfinished ...>
+781125 dup2(3, 0)                       = 0
+781125 execve("./reader", ["./reader"], 0x7ffd28b59f38 /* 55 vars */ <unfinished ...>
+781124 <... execve resumed>)            = 0
+781125 <... execve resumed>)            = 0
+781124 +++ exited with 0 +++
+781123 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=781124, si_uid=1000, si_status=0, si_utime=0, si_stime=0} ---
+781125 +++ exited with 0 +++
+781123 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=781125, si_uid=1000, si_status=0, si_utime=0, si_stime=0} ---
+781123 +++ exited with 0 +++
 ```
 
-We can see a similar pattern as in our own implementation.
-Notable difference are:
+```text
+$ strace -f -o trace.txt -e trace=pipe2,clone,dup2,execve bash -c './writer | ./reader'
+Message is: Hello, world!
+$ cat trace.txt
+781057 execve("/usr/bin/bash", ["bash", "-c", "./writer | ./reader"], 0x7ffc00e51128 /* 55 vars */) = 0
+781057 pipe2([3, 4], 0)                 = 0
+781057 clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLD, child_tidptr=0x77f115c41a10) = 781058
+781057 clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLD, child_tidptr=0x77f115c41a10) = 781059
+781058 dup2(4, 1)                       = 1
+781058 execve("./writer", ["./writer"], 0x59ee72d2df70 /* 55 vars */ <unfinished ...>
+781059 dup2(3, 0)                       = 0
+781059 execve("./reader", ["./reader"], 0x59ee72d2df70 /* 55 vars */ <unfinished ...>
+781058 <... execve resumed>)            = 0
+781059 <... execve resumed>)            = 0
+781058 +++ exited with 0 +++
+781059 +++ exited with 0 +++
+781057 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=781058, si_uid=1000, si_status=0, si_utime=0, si_stime=0} ---
+781057 +++ exited with 0 +++
+```
 
-1. The shell creates an additional pipe, probably for synchronization purposes with the child processes.
-1. The process creation (`clone`) and `execve` syscall invocation are closer in the output.
+Line for line the same calls, with the same arguments: `pipe2()`, two `clone()`s, `dup2(4, 1)` and `execve("./writer")` in one child, `dup2(3, 0)` and `execve("./reader")` in the other.
+`pipe()` and `fork()` are the C library's names; `pipe2()` and `clone()` are the system calls behind them.
 
-Otherwise, the same redirection to pipe endpoints happens, via `dup2()`.
+An interactive shell, the one you type in, makes a second pipe as well, which it uses to make the children wait until it has finished setting up the job; the rest is as above.
+
+That is all `|` is.
+`writer` and `reader` were compiled before anybody decided to connect them, and neither contains the word "pipe".
+
+## Going further
+
+* In `manager.c`, remove the two `close()` calls that the manager makes for itself, after the two `spawn()` calls.
+  Run it, and explain what you see with the [pipe-ends demo](../../04-pipe-ops/pipe-ends), scenario 2.
+  Which process is waiting, in which call, and for whom?
+* Make `manager` run `ls | wc -l`: `execlp()` in place of `execl()`, and arguments.
+* Add `close` to the list given to `strace -e trace=` and find, in the trace of the shell, where it closes its own two ends.
+* Extend `manager` to three programs and two pipes: `ls | sort -r | head -3`.
+  How many `close()` calls does each process need?
+  This is the heart of the minishell assignment.
+* Trace `python3 ../../00-pitch/subprocess-popen/run_grep_input.py` the same way, with `vfork` and `clone3` added to the list.
+  Find the two pipes and the two `dup2()` calls of the pitch.
+
+## References
+
+* `man 2 pipe`, `man 2 dup`, `man 2 fork`, `man 2 execve`, `man 2 waitpid`
+* `man 1 bash`, under *Pipelines*
+* Kerrisk, *The Linux Programming Interface*, section 44.4, *Using pipes to connect filters*
+* Stevens and Rago, *Advanced Programming in the UNIX Environment*, section 15.2, *Pipes*

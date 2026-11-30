@@ -9,6 +9,7 @@ The `.excalidraw` file stays the source: it opens in [Excalidraw](https://excali
 | `exlib_render.js` | The renderer `save()` calls: an `.excalidraw` file in, an SVG drawn with [rough.js](https://roughjs.com/) out. |
 | `build_media08.py` | The ten figures of lecture 08, written with `exlib.py`. |
 | `build_media09.py` | The twelve figures of lecture 09, the same way; `disk()`, `strip()` and `pointer()` in it draw a disk, a file as a row of bytes and a file pointer. |
+| `build_media10.py` | The twelve figures of lecture 10, the same way; `cells()` in it draws a buffer as a row of slots, `table()` a file descriptor table and `note()` the yellow caption box. |
 | `setup.sh` | Fetches rough.js and the font. |
 | `preview.sh` | Turns one SVG into a PNG, with the right font. |
 | `build_media07.py`, `exc2svg.js`, `exc2svg_clean.py`, `render.sh` | The lecture 07 figures and the renderers they were made with, kept as they were used. |

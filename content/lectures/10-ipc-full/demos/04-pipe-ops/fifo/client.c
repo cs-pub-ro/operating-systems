@@ -1,59 +1,47 @@
-/* SPDX-License-Identifier: BSD-3-Clause */
+// SPDX-License-Identifier: BSD-3-Clause
 
-#include <stdio.h>
-#include <string.h>
-#include <unistd.h>
+/*
+ * The client of a request and a reply through FIFOs.  It opens the two FIFOs
+ * the server created, by name, sends a request on one and reads the reply
+ * from the other.
+ */
+
 #include <fcntl.h>
-#include <sys/stat.h>
+#include <stdio.h>
+#include <unistd.h>
 
 #include "utils.h"
+#include "fifo.h"
 
-static const char to_server_path[] = "to_server.fifo";
-static const char from_server_path[] = "from_server.fifo";
-
-#ifndef BUFSIZ
-#define BUFSIZ		256
-#endif
+static const char request[] = "gogogo";
 
 int main(void)
 {
-	int rc;
-	int fd1, fd2;
-	char buffer[BUFSIZ];
+	char buffer[256];
+	int request_fd;
+	int reply_fd;
+	ssize_t n;
 
-	/*
-	 * Create FIFO if it doesn't exist or if it exists and has incorrect
-	 * permissions.
-	 */
-	rc = access(from_server_path, R_OK | W_OK);
-	if (rc < 0) {
-		rc = mkfifo(from_server_path, 0755);
-		DIE(rc < 0, "mkfifo");
-	}
+	request_fd = open(TO_SERVER_PATH, O_WRONLY);
+	DIE(request_fd < 0, "open");
+	printf("[client] open(\"%s\", O_WRONLY) = %d\n", TO_SERVER_PATH,
+	       request_fd);
 
-	strcpy(buffer, "gogogo");
-	printf("Sending message \"%s\"\n", buffer);
+	n = write(request_fd, request, sizeof(request));
+	DIE(n < 0, "write");
+	printf("[client] write(%d) = %zd: %s\n", request_fd, n, request);
 
-	/* Open FIFO */
-	fd1 = open(to_server_path, O_WRONLY);
-	DIE(fd1 < 0, "open");
+	reply_fd = open(FROM_SERVER_PATH, O_RDONLY);
+	DIE(reply_fd < 0, "open");
+	printf("[client] open(\"%s\", O_RDONLY) = %d\n", FROM_SERVER_PATH,
+	       reply_fd);
 
-	/* Write message back to FIFO. */
-	rc = write(fd1, buffer, BUFSIZ);
-	DIE(rc < 0, "write");
+	n = read(reply_fd, buffer, sizeof(buffer));
+	DIE(n < 0, "read");
+	printf("[client] read(%d)  = %zd: %s\n", reply_fd, n, buffer);
 
-	/* Open FIFO. */
-	fd2 = open(from_server_path, O_RDONLY);
-	DIE(fd2 < 0, "open");
-
-	/* Read message back from FIFO. */
-	rc = read(fd2, buffer, BUFSIZ);
-	DIE(rc < 0, "read");
-
-	printf("Received message \"%s\"\n", buffer);
-
-	close(fd1);
-	close(fd2);
+	close(request_fd);
+	close(reply_fd);
 
 	return 0;
 }

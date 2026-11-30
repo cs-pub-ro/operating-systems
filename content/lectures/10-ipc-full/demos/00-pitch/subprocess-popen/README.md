@@ -1,103 +1,128 @@
-# Pipes (and Subprocess, in Python)
+# Demo: One Line of Python, Two Processes
 
-The basic inter-process channel is the (anonymous) pipes.
-Pipes are the basics for implementing the `|` (_pipe_) operator in shell (duh!).
+Two Python programs that run `grep` as a separate process and talk to it.
 
-A pipe is used to send data unidirectionally from a process to another process.
-If we need bidirectional transfer, we will use two pipes.
+## Goal
 
-Pipes are used by the [`popen()` Unix function](https://man7.org/linux/man-pages/man3/popen.3.html) and by the [`subprocess.Popen()` Python function](https://docs.python.org/3/library/subprocess.html#subprocess.Popen).
+See that running another program and exchanging data with it takes one line of a library, and that what the line sets up is a pipe for each direction.
 
-`run_grep.py` is a Python program that runs `grep` tool and then uses a pipe to capture its output and process it.
-We have two processes:
+## Background
 
-1. The `grep` process is started and its output is sent to the pipe.
-1. The Python process starts the `grep` process and then reads its output from the pipe.
+[`subprocess.Popen()`](https://docs.python.org/3/library/subprocess.html#subprocess.Popen) starts a program as a new process.
+With `stdout=subprocess.PIPE`, the standard output of the new process is connected to a pipe whose other end the Python program can read, as `proc.stdout`.
+With `stdin=subprocess.PIPE`, its standard input is connected to a second pipe that the Python program can write, as `proc.stdin`.
 
-The program uses `subprocess.Popen()` to create a `grep` process that reads input from `/etc/passwd` and that sends data (as a replacement for standard output) to a pipe:
+The C library has had the same thing since the 1970s, as [`popen()`](https://man7.org/linux/man-pages/man3/popen.3.html), and every language has a version of it.
 
-```Python
-    with subprocess.Popen(["grep", "a", "/etc/passwd"], stdout=subprocess.PIPE) as proc:
-```
+| Program | What it does |
+| --- | --- |
+| `run_grep.py` | runs `grep a /etc/passwd`, reads its output through a pipe, and counts the lines |
+| `run_grep_input.py` | runs `grep a` with no file, sends it three lines through one pipe, and reads the matching ones through another |
 
-Run the Python program using:
+Both stop and wait for ENTER, so that the processes can be looked at from a second terminal.
 
-```console
-python run_grep.py
-```
+## Run
 
-While the program waits for your input, inspect the two processes on another console:
+There is nothing to build.
+Two terminals; the commands of the second are run while the program waits.
 
 ```console
-$ ps -ef | grep grep
-razvan    312243   10007  0 09:02 pts/8    00:00:00 python run_grep.py
-razvan    312244  312243  0 09:02 pts/8    00:00:00 [grep] <defunct>
-razvan    312261  310699  0 09:02 pts/33   00:00:00 grep --color=auto grep
-
-$ lsof -p 312243 -a -d 0-1023
-COMMAND    PID   USER FD   TYPE DEVICE SIZE/OFF    NODE NAME
-python  312243 razvan 0u   CHR  136,8      0t0      11 /dev/pts/8
-python  312243 razvan 1u   CHR  136,8      0t0      11 /dev/pts/8
-python  312243 razvan 2u   CHR  136,8      0t0      11 /dev/pts/8
-python  312243 razvan 3r  FIFO   0,15      0t0 2803507 pipe
-
-$ lsof -p 312244 -a -d 0-1023
+python3 run_grep_input.py                         # first terminal
+pgrep -f run_grep                                 # second terminal: the PID of python3
+ps -o pid,stat,cmd --ppid <PID of python3>        # its child
+lsof -p <PID of python3> -a -d 0-1023
+lsof -p <PID of grep> -a -d 0-1023
 ```
 
-We draw the following observations from the output above:
+Then the same for `run_grep.py`.
 
-- The `grep` process (PID: `312244`) terminates after reading all contents of its input file `/etc/passwd`.
-  It remains as a zombie (`<defunct>`) process.
-- The Python process (PID: `312243`) has a pipe file descriptor where it reads from.
-  This pipe is / was used by both processes:
-  the `grep` process sent data to the pipe;
-  the Python process read data from the pipe.
+## Results and explanations
 
-In order to get an actual channel on two running processes, we use the `run_grep_input.py` program.
-In this program, the `grep` reads data from standard input (directed from a pipe) and sends data to standard output (redirected to another pipe).
-This is achieved via the `subprocess.Popen()` call:
+### Two pipes
 
-```python
-    with subprocess.Popen(["grep", "a"], stdin=subprocess.PIPE, stdout=subprocess.PIPE) as proc:
+```text
+$ python3 run_grep_input.py
+Three lines sent to grep. Press ENTER to continue ...
+grep sent back: gimme banners
+grep sent back: leave now
 ```
 
-Run the Python program using:
+Python sent `gimme banners`, `leave now` and `never return`, and `grep a` sent back the two with an `a` in them.
 
-```console
-python run_grep.py
+From the second terminal, while the program waits:
+
+```text
+$ lsof -p 779496 -a -d 0-1023
+COMMAND    PID    USER   FD   TYPE DEVICE SIZE/OFF    NODE NAME
+python3 779496 student    0u   CHR  136,1      0t0       4 /dev/pts/1
+python3 779496 student    1u   CHR  136,1      0t0       4 /dev/pts/1
+python3 779496 student    2u   CHR  136,1      0t0       4 /dev/pts/1
+python3 779496 student    4w  FIFO   0,15      0t0 1886557 pipe
+python3 779496 student    5r  FIFO   0,15      0t0 1886558 pipe
+$ lsof -p 779498 -a -d 0-1023
+COMMAND    PID    USER   FD   TYPE DEVICE SIZE/OFF    NODE NAME
+grep    779498 student    0r  FIFO   0,15      0t0 1886557 pipe
+grep    779498 student    1w  FIFO   0,15      0t0 1886558 pipe
+grep    779498 student    2u   CHR  136,1      0t0       4 /dev/pts/1
 ```
 
-While the program waits for your input, inspect the two processes on another console:
+The `NODE` column identifies a pipe, and the letter after the descriptor says how it is open: `r` for reading, `w` for writing.
 
-```console
-$ ps -ef | grep grep
-razvan    312497   10007  0 09:07 pts/8    00:00:00 python run_grep_input.py
-razvan    312498  312497  0 09:07 pts/8    00:00:00 grep a
-razvan    312533  310699  0 09:07 pts/33   00:00:00 grep --color=auto grep
+| Pipe | Written by | Read by |
+| --- | --- | --- |
+| 1886557 | Python, descriptor 4 | `grep`, descriptor 0 |
+| 1886558 | `grep`, descriptor 1 | Python, descriptor 5 |
 
-$ lsof -p 312497 -a -d 0-1023
-COMMAND    PID   USER FD   TYPE DEVICE SIZE/OFF    NODE NAME
-python  312497 razvan 0u   CHR  136,8      0t0      11 /dev/pts/8
-python  312497 razvan 1u   CHR  136,8      0t0      11 /dev/pts/8
-python  312497 razvan 2u   CHR  136,8      0t0      11 /dev/pts/8
-python  312497 razvan 4w  FIFO   0,15      0t0 2836980 pipe
-python  312497 razvan 5r  FIFO   0,15      0t0 2836981 pipe
+A pipe carries data one way, so a conversation takes two.
 
-$ lsof -p 312498 -a -d 0-1023
-COMMAND    PID   USER FD   TYPE DEVICE SIZE/OFF    NODE NAME
-grep    312498 razvan 0r  FIFO   0,15      0t0 2836980 pipe
-grep    312498 razvan 1w  FIFO   0,15      0t0 2836981 pipe
-grep    312498 razvan 2u   CHR  136,8      0t0      11 /dev/pts/8
+`grep` has the pipes at 0 and 1, its standard input and standard output.
+It is the `grep` of every other day: it reads descriptor 0 and writes descriptor 1, and it cannot tell that there is a Python program at the other end of both and not a keyboard and a screen.
+Its descriptor 2 still leads to the terminal, because nobody asked for it to be changed, so its error messages would appear on the screen.
+
+Python has them at 4 and 5.
+Its own 0, 1 and 2 are untouched.
+
+Part 05 of the lecture shows what `Popen()` did to get there: two calls to `pipe()`, a new process, `dup2()` in that process to put the pipe ends at 0 and 1, and `exec()` of `grep`.
+
+### One pipe, and a process that is gone
+
+```text
+$ python3 run_grep.py
+grep sent back 42 lines of /etc/passwd with an 'a' in them
+Press ENTER to continue ...
 ```
 
-We draw the following observations from the output above:
+```text
+$ ps -o pid,stat,cmd --ppid 779472
+    PID STAT CMD
+ 779474 Z    [grep] <defunct>
+$ lsof -p 779472 -a -d 0-1023
+COMMAND    PID    USER   FD   TYPE DEVICE SIZE/OFF    NODE NAME
+python3 779472 student    0u   CHR  136,1      0t0       4 /dev/pts/1
+python3 779472 student    1u   CHR  136,1      0t0       4 /dev/pts/1
+python3 779472 student    2u   CHR  136,1      0t0       4 /dev/pts/1
+python3 779472 student    3r  FIFO   0,15      0t0 1889926 pipe
+```
 
-- The `grep` process (PID: `312298`) has its standard input file descriptor (`FD: 0`) redirected from a pipe (`NODE: 2836980`).
-  It also has its standard output descriptor (`FD: 1`) redirected to a pipe (`NODE: 2836981`).
-- The Python process (PID: `312243`) has two pipe file descriptors:
-  a. `FD: 4` is connected to the pipe that is read by the `grep` process (the replacement for `stdin` in `grep`).
-  b. `FD: 5` is connected to the pipe that is written to by the `grep` process (the replacement for `stdout` in `grep`).
-- The Python process writes to the pipe that is used as standard input by `grep`.
-  Conversely, the Python process reads from the pipe that is used as standard output by `grep`.
+This `grep` was given a file to read, so one pipe was enough, for its output.
+By the time the program asks for ENTER, `grep` has read the file, written its 42 lines and ended.
+It is a zombie, state `Z` and the `<defunct>` of lecture 06, until Python collects it, and it has no descriptors left.
 
-So, in this program, `subprocess.Popen()` creates two unidirectional pipes, to achieve bidirectional transfer between the Python process and the `grep` process.
+Python's end of the pipe is still open, and the lines were read after `grep` wrote them: the data was in the pipe, in the kernel, and did not depend on the process that put it there.
+
+## Going further
+
+* In `run_grep_input.py`, the comment says that closing `proc.stdin` tells `grep` there is nothing more to read.
+  Remove that line and run the program.
+  What happens, and which process is waiting for which?
+* Add `stderr=subprocess.PIPE` to the `Popen()` call and list the descriptors again.
+  How many pipes are there now?
+* Replace `["grep", "a"]` with `["sort"]`.
+  Why does `sort` print nothing until its input is closed, when `grep` could have answered line by line?
+* Run `strace -f -e trace=pipe2,clone,clone3,vfork,dup2,execve python3 run_grep_input.py`, and come back to the output after part 05 of the lecture.
+
+## References
+
+* The Python [`subprocess`](https://docs.python.org/3/library/subprocess.html) module
+* `man 3 popen`, `man 2 pipe`, `man 7 pipe`
+* Kerrisk, *The Linux Programming Interface*, section 44.5, *Talking to a shell command via a pipe: `popen()`*

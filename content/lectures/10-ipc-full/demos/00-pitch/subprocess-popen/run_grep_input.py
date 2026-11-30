@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 
-import sys
+"""Run grep, send it three lines, and print the ones it sends back."""
+
 import subprocess
+import sys
 
 
 def main():
@@ -9,9 +11,13 @@ def main():
         proc.stdin.write(b"gimme banners\n")
         proc.stdin.write(b"leave now\n")
         proc.stdin.write(b"never return\n")
-        sys.stdout.write("Press any key to continue ... ")
-        sys.stdout.flush()
-        _ = sys.stdin.readline()
+        proc.stdin.flush()
+        input("Three lines sent to grep. Press ENTER to continue ... ")
+
+        # Closing our end tells grep that there is nothing more to read.
+        proc.stdin.close()
+        for line in proc.stdout:
+            print("grep sent back:", line.decode().rstrip())
 
 
 if __name__ == "__main__":

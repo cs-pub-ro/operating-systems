@@ -1,101 +1,104 @@
-/* SPDX-License-Identifier: BSD-3-Clause */
+// SPDX-License-Identifier: BSD-3-Clause
 
+/*
+ * A request and a reply between a parent and its child, through pipes.  A
+ * pipe carries data one way, so there are two of them: one to the server and
+ * one from it.  Each process closes the two ends that are not its own.
+ */
+
+#include <ctype.h>
 #include <stdio.h>
-#include <string.h>
-#include <unistd.h>
 #include <sys/wait.h>
+#include <unistd.h>
 
 #include "utils.h"
 
-#ifndef BUFSIZ
-#define BUFSIZ		256
-#endif
+#define READ_END	0
+#define WRITE_END	1
 
-static int pipefd_to_server[2];
-static int pipefd_from_server[2];
+static const char request[] = "gogogo";
 
-static void send_receive(void)
+static int to_server[2];
+static int from_server[2];
+
+/* The child: it sends a request and waits for the reply. */
+static void run_client(void)
 {
-	static char buffer[BUFSIZ];
-	int rc;
+	char buffer[256];
+	ssize_t n;
 
-	strcpy(buffer, "gogogo");
-	printf("Sending message \"%s\"\n", buffer);
+	close(to_server[READ_END]);
+	close(from_server[WRITE_END]);
 
-	/* Write message to pipe. */
-	rc = write(pipefd_to_server[1], buffer, BUFSIZ);
-	DIE(rc < 0, "write");
+	n = write(to_server[WRITE_END], request, sizeof(request));
+	DIE(n < 0, "write");
+	printf("[client %d] write(%d) = %zd: %s\n", getpid(),
+	       to_server[WRITE_END], n, request);
 
-	/* Read message back from pipe. */
-	rc = read(pipefd_from_server[0], buffer, BUFSIZ);
-	DIE(rc < 0, "read");
+	n = read(from_server[READ_END], buffer, sizeof(buffer));
+	DIE(n < 0, "read");
+	printf("[client %d] read(%d)  = %zd: %s\n", getpid(),
+	       from_server[READ_END], n, buffer);
 
-	printf("Received message \"%s\"\n", buffer);
+	close(to_server[WRITE_END]);
+	close(from_server[READ_END]);
 }
 
-static void client(void)
+/* The parent: it waits for a request and answers it, in capitals. */
+static void run_server(void)
 {
-	close(pipefd_to_server[0]);
-	close(pipefd_from_server[1]);
+	char buffer[256];
+	ssize_t n;
+	ssize_t i;
 
-	send_receive();
+	close(to_server[WRITE_END]);
+	close(from_server[READ_END]);
 
-	close(pipefd_to_server[1]);
-	close(pipefd_from_server[0]);
-}
+	n = read(to_server[READ_END], buffer, sizeof(buffer));
+	DIE(n < 0, "read");
+	printf("[server %d] read(%d)  = %zd: %s\n", getpid(),
+	       to_server[READ_END], n, buffer);
 
-static void receive_send(void)
-{
-	static char buffer[BUFSIZ];
-	int rc;
+	for (i = 0; i < n; i++)
+		buffer[i] = toupper(buffer[i]);
 
-	/* Read message from pipe. */
-	rc = read(pipefd_to_server[0], buffer, BUFSIZ);
-	DIE(rc < 0, "read");
+	n = write(from_server[WRITE_END], buffer, n);
+	DIE(n < 0, "write");
+	printf("[server %d] write(%d) = %zd: %s\n", getpid(),
+	       from_server[WRITE_END], n, buffer);
 
-	printf("Received message \"%s\"\n", buffer);
-	printf("Sending message back\n");
-
-	/* Write message back to pipe. */
-	rc = write(pipefd_from_server[1], buffer, BUFSIZ);
-	DIE(rc < 0, "write");
-}
-
-static void server(void)
-{
-	close(pipefd_to_server[1]);
-	close(pipefd_from_server[0]);
-
-	receive_send();
-
-	close(pipefd_to_server[0]);
-	close(pipefd_from_server[1]);
+	close(to_server[READ_END]);
+	close(from_server[WRITE_END]);
 }
 
 int main(void)
 {
-	int rc;
 	pid_t pid;
+	int rc;
 
-	rc = pipe(pipefd_to_server);
+	setvbuf(stdout, NULL, _IOLBF, 0);
+
+	rc = pipe(to_server);
 	DIE(rc < 0, "pipe");
+	printf("pipe() = read end %d, write end %d: to the server\n",
+	       to_server[READ_END], to_server[WRITE_END]);
 
-	rc = pipe(pipefd_from_server);
+	rc = pipe(from_server);
 	DIE(rc < 0, "pipe");
+	printf("pipe() = read end %d, write end %d: from the server\n",
+	       from_server[READ_END], from_server[WRITE_END]);
 
+	/* The child gets a copy of the table, and so all four descriptors. */
 	pid = fork();
-	switch (pid) {
-	case 0: /* child process */
-		client();
-		break;
-	case -1: /* error */
-		DIE(pid == -1, "fork");
-		break;
-	default: /* parent process */
-		server();
-		wait(NULL);
-		break;
+	DIE(pid < 0, "fork");
+
+	if (pid == 0) {
+		run_client();
+		return 0;
 	}
+
+	run_server();
+	wait(NULL);
 
 	return 0;
 }
