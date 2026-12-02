@@ -1,0 +1,18 @@
+From dev/prompt-lab-09.txt:
+
+9. Bonus: Implement a simple `ls`.
+
+"Simple" is taken as the type, the permissions, the size and the name of
+every entry of one directory, in the directory's own order: opendir(),
+readdir() and closedir() for the names, lstat() for the rest.  No owner,
+no date, no sorting and no options; those are in FURTHER.md.
+
+The skeleton is a working program that prints the one line for the
+directory itself, with a mode string that knows only `d`: the format of
+the line and the call to lstat() are there to be moved into the loop, and
+mode_string() to be completed.  The check is against `ls -la` by eye and
+`stat -c '%A %s %n'` in test.sh.
+
+The task is here for st_mode and the inode, which the tr task meets from
+the other side (st_dev and st_ino), and for the path that has to be built
+before lstat() is called.

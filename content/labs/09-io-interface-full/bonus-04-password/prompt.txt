@@ -1,0 +1,20 @@
+From dev/prompt-lab-09.txt:
+
+10. Bonus: Implement a password reading program that turns the terminal
+    echo off while reading the password.
+
+The program asks for a new password twice, as passwd does, and says
+whether the two match; that gives two reads, so a restore that is missing
+shows at the second prompt as well as afterwards.  The skeleton does all
+of it with the echo on, and the three TODOs are tcgetattr(), tcsetattr()
+with ECHO cleared, and the restore.
+
+It is the session's example of the control operation of lecture 09's I/O
+interface: tcgetattr() and tcsetattr() are ioctl() calls, and strace shows
+the one flag that changes.
+
+The reference accepts an input that is not a terminal (ENOTTY) and reads
+it without touching anything, which also lets test.sh feed it through a
+pipe; the terminal half of the test uses script(1).  A SIGINT handler that
+restores the terminal, reading from /dev/tty, and stars for the characters
+typed are in FURTHER.md.

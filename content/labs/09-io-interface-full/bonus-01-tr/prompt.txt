@@ -1,0 +1,16 @@
+From dev/prompt-lab-09.txt:
+
+7. Bonus: Implement `tr` to replace a character with another character.
+
+The program takes the two files as arguments, `./tr <from> <to> <input>
+<output>`, instead of working on the standard input and output: redirection
+is the subject of the next session, and item 8 needs the two names.
+
+Written with system calls, as the counterpart of exercise 01, which used
+the C library: the flags and the mode of open(), read() returning 0 or -1,
+and write_all(), the loop around a write() that may be partial.  The
+skeleton describes write_all() rather than giving a frame for it, so that
+it builds without warnings.
+
+The last check runs the program with one file as input and output and
+finds it emptied by O_TRUNC, which is the starting point of the next task.

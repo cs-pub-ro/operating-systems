@@ -1,0 +1,24 @@
+From dev/prompt-lab-09.txt:
+
+6. Implement the in-memory database from lab 07 (multithread synchronized
+   implementation) as a persistent database (in a file).
+
+The skeleton is the reference solution of 07-parallel-full's
+bonus-synchronized-db, working, and taking the name of a database file
+that it does not use yet; the five TODOs move the records into the file.
+The file is the array: fixed-size records of 36 bytes, written as they
+are in memory, record i at offset i * 36, the count from the size of the
+file.  No header and no text, so that xxd on the file can be read by eye
+and od can count the records from outside.
+
+The reference uses lseek() with read() and write(), not pread() and
+pwrite(), on purpose: the shared file pointer is then the reason
+db_find() needs the lock, which is lecture 09's "one channel, one file
+pointer" met in a program.  pread()/pwrite(), reading in batches, fsync()
+after every add, two processes on one file and O_APPEND are in FURTHER.md.
+
+db_summary() of session 07 walked the array; here the check is
+check_db.sh, which reads the file with od, so that the file format is
+verified from outside the program that wrote it.  The command files are
+ten times smaller than session 07's because a find is a loop of system
+calls.

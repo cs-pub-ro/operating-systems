@@ -1,0 +1,20 @@
+From dev/prompt-lab-09.txt:
+
+8. Bonus: Implement `tr` to replace a character with another character and
+   allow in-place replacement (same file).
+
+The interface is the one of the previous task, `./tr <from> <to> <input>
+<output>`, and "in place" is what happens when the two paths lead to one
+file.  That gives the task two parts: recognizing the file under any of
+its names, with stat() and the pair st_dev and st_ino, and changing it
+through one O_RDWR descriptor, with lseek(SEEK_CUR) to go back over the
+block just read.  SEEK_CUR is the one value of whence the demo and the
+core exercises do not use.
+
+The skeleton has main() written and three functions: same_file()
+compares the names, as a wrong answer to improve, and the two others say
+that they are not written.  The two-file function is the previous task's
+loop, to be brought over, since every task directory stands alone.
+
+The comparison with sed -i, which replaces the file instead of changing
+it, is in the checks and in the tutorial.

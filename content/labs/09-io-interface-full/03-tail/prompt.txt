@@ -1,0 +1,17 @@
+From dev/prompt-lab-09.txt:
+
+5. Exercise: implement tail - list last N lines
+
+Written with system calls, open(), lseek(), read() and write(), where
+02-tac used the C library, and by reading the file backwards from its end
+in blocks rather than by reading all of it: the reason to seek at all is
+to leave most of a file unread, and strace on a 39 MB file shows three
+reads.  The program is `./tail <lines> <file>`; option parsing is left
+out.
+
+find_start() is not given as a frame in the skeleton, only described, so
+that the skeleton builds without warnings.  The picture of the blocks is
+in the live README because the offsets are where the time goes.
+
+The pipe as input is in the checks, as in 02-tac; tail -f, a ring of the
+last lines for pipes, and pread() are in FURTHER.md.

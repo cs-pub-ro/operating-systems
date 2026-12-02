@@ -1,0 +1,18 @@
+From dev/prompt-lab-09.txt:
+
+2. A demo that implements `xxd` with a given offset and a given length (to
+   employ use of fseek).
+
+The program is `./xxd_range <file> <offset> [length]`, the counterpart of
+`xxd -s <offset> -l <length> <file>`, and is checked against it.  It is the
+stdio program of the first demo, writing to the standard output, and the
+skeleton is that program working: the three TODOs add the seek, the
+position and the limit.
+
+A negative offset is counted from the end of the file, as in xxd, so that
+both SEEK_SET and SEEK_END are used; that in turn needs ftell(), because
+the offset printed in front of a line is counted from the start.  The pair
+fseek(SEEK_END) and ftell() is what exercise 02 uses to find the size of a
+file.
+
+hexline.c and hexline.h are copied from the first demo.

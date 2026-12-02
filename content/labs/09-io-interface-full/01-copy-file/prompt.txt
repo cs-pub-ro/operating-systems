@@ -1,0 +1,16 @@
+From dev/prompt-lab-09.txt:
+
+3. Exercise: implement copy file with fopen, fread, fwrite.
+
+The copy demo of session 03 used the same functions, with the I/O written
+and the buffer as the exercise.  Here it is the other way round: the
+skeleton checks the arguments and nothing else, and the opening, the loop,
+the two reasons the loop ends, and the closing are the five TODOs.
+
+The program prints the number of bytes copied, which makes a copy that
+"succeeds" on /dev/full visible.  /dev/full is the test for the check on
+fclose(), and BUFFER_SIZE set to 1 under strace -c is the measurement that
+separates the program's buffer from the library's.
+
+Copying the permissions (the copy of /usr/bin/ls that will not run) is in
+FURTHER.md.

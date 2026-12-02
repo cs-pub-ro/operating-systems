@@ -1,0 +1,21 @@
+From dev/prompt-lab-09.txt:
+
+1. A demo that implements `xxd` with:
+   a) fopen / read /  write / close
+   b) open / read / write / close
+   c) open / mmap / mem* / munmap / close
+
+Three programs in one directory, xxd_stdio.c, xxd_syscall.c and xxd_mmap.c,
+rather than three subdirectories as in the copy demo of session 03: they
+share hexline.c, which turns sixteen bytes into a line of the dump and does
+no I/O, so that all the code written during the demo is I/O.  Variant a) is
+read as the stdio variant: fopen, fread, fwrite, fclose.
+
+The programs take an input and an output file.  xxd itself accepts the
+same two arguments, and the output has to be a file for the third variant
+to map it; that variant is also why hexline.c has dump_size(), since a
+mapped output needs its size before its first byte.  The mem* function is
+memcpy(), from a line built on the stack into the output mapping.
+
+All three read sixteen bytes at a time on purpose, so that the count of
+system calls separates them: about 4 thousand, a million, none.

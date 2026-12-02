@@ -1,0 +1,15 @@
+From dev/prompt-lab-09.txt:
+
+4. Exercise: implement tac.
+
+Session 03 has the same program as 04-reverse-lines, where the buffer came
+from an anonymous mmap() and the reading and the walk were given.  Here
+the I/O is the exercise: the size of the file through fseek(SEEK_END) and
+ftell(), as set up by the second demo, the seek back, one fread() of the
+whole file, and fwrite() of each line.  It is the stdio exercise that
+seeks; 03-tail is the system-call one.
+
+The pipe (seq | ./tac /dev/stdin) is in the checks to tie the exercise to
+the two families of channels of lecture 09: a file has a size and can be
+re-read, a pipe has neither.  Reading a pipe to its end with a growing
+buffer, and mapping the file instead of reading it, are in FURTHER.md.
