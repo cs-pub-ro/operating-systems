@@ -50,7 +50,7 @@ To build the site instead of serving it, into the git-ignored `_site/` directory
 mkdocs build
 ```
 
-This is the command the `.github/workflows/pages.yml` workflow runs to publish the site on every push to `master`.
+This is the command the `.github/workflows/pages.yml` workflow runs to publish the site on every push to `main`.
 Add `--strict` to it to turn warnings, such as a link that points nowhere, into a failed build.
 Leave the environment with `deactivate`; on later sessions, `source .venv/bin/activate` is enough.
 
@@ -69,7 +69,7 @@ See the *Prerequisites check* section of [`scripts/README.md`](scripts/README.md
 ## Lab archives
 
 Each lab session's `-live/` half is packed into a zip archive of its exercises, without the reference solutions, and published on the `lab-archives` branch.
-The `.github/workflows/lab-archive.yml` workflow rebuilds them on every push to `master` that touches a lab session.
+The `.github/workflows/lab-archive.yml` workflow rebuilds them on every push to `main` that touches a lab session.
 Build them locally with `python3 scripts/gen_zip.py`; see [`scripts/README.md`](scripts/README.md) for what goes in and how to create the branch the first time.
 
 ## Linting
