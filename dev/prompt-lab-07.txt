@@ -9,8 +9,8 @@ Generate a complete, comprehensive, and highly detailed lab session on "Parallel
 **Structure of the Output:**
 Provide the contents, C code (POSIX compliant), Makefiles, testing scripts, and Markdown documentation for two distinct directories:
 
-1. `content/07-parallel-live/`: Skeleton code and minimal instructions for the live lab session. It should contain sequential starting points where applicable, guiding comments, and goals.
-2. `content/07-parallel-full/`: Fully solved code, in-depth explanations of every task, step-by-step parallelization guides, and scripts/testing infrastructure to validate the exercises.
+1. `content/labs/07-parallel-live/`: Skeleton code and minimal instructions for the live lab session. It should contain sequential starting points where applicable, guiding comments, and goals.
+2. `content/labs/07-parallel-full/`: Fully solved code, in-depth explanations of every task, step-by-step parallelization guides, and scripts/testing infrastructure to validate the exercises.
 
 Make the lab contents similar to the others, have them fit into a similar duration as the other labs.
 
