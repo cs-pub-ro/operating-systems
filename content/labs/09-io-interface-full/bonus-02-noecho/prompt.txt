@@ -1,0 +1,28 @@
+From dev/prompt-lab-09.txt:
+
+Bonus 02: Terminal Echo Control (ioctl)
+
+    Goal: Control terminal device settings directly with ioctl.
+
+    Description: Implement a password prompt that turns terminal echo off
+    with ioctl TCGETS/TCSETS, reads the password, and turns echo back on.
+
+    Requirements: Restore the original settings on all exit paths,
+    including when the program is interrupted by a signal, and contrast
+    the raw ioctl with the termios functions in the full notes.
+
+The program asks twice, as passwd does, and says whether the two passwords
+match, so that the student can check the result with echo off.  The
+kernel's struct termios from <asm/termbits.h> is used with ioctl();
+<termios.h> cannot be included with it, and tcgetattr()/tcsetattr() are
+left to FURTHER.md, where strace shows that they make the same calls.  The
+student writes echo_off(), which keeps the settings it read in a global,
+and echo_restore(), which writes them back.  read_secret(), with its
+ENOTTY fallback for a pipe, is given, and so is the handler for SIGINT,
+SIGQUIT, SIGTERM and SIGHUP, which restores the settings and raises the
+signal again, so that the exit status is that of the signal.  The test
+creates its own terminal with Python's pty module.  An interactive bash
+restores the terminal after a foreground job killed by a signal, so at the
+prompt a missing handler makes no visible difference; the live README runs
+the signal checks through bash -c, so that a script reads the settings
+before the interactive shell restores them.

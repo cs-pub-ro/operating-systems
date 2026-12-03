@@ -1,0 +1,27 @@
+From dev/prompt-lab-09.txt:
+
+Demo 02: Offset-Aware Minimal cat
+
+    Goal: Manipulate file offsets explicitly using lseek.
+
+    Description: Implement a minimal cat that accepts a file path and a
+    byte offset, seeks to that offset using lseek, and prints the remaining
+    bytes from that offset to standard output using read and write.
+
+    Requirements: Validate offset arguments, check lseek return values
+    (off_t), handle offsets at/beyond EOF gracefully, and explain how the
+    kernel maintains per-open-file description offsets.
+
+The program uses lseek() with all three whences: SEEK_END to find the
+size (and to find out that a pipe has no offset), SEEK_SET to move to the
+offset, and SEEK_CUR after the copy, to show that the reads advanced the
+offset although the program did not move it.  That last value is printed on
+standard error, so that standard output holds only the file and can be
+compared with tail -c +N.  An offset at or past the end prints nothing
+from the file, only a message on standard error, and the exit status is 0.
+The offset is
+parsed with strtoll() and must start with a digit, so that a sign or
+leading blanks are refused.  The full README explains the shared offset
+with the shell's read builtin and cat reading the same descriptor 0, which
+needs no extra program; lecture 09's file-pointer demo has the comparison
+of open(), dup() and fork().

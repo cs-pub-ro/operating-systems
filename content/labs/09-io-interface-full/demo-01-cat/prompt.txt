@@ -1,0 +1,29 @@
+From dev/prompt-lab-09.txt:
+
+Demo 01: Minimal cat in Three Ways
+
+    Goal: Compare buffered C standard library I/O, unbuffered POSIX system
+    calls, and memory-mapped file I/O.
+
+    Description: Implement a minimal cat command for files in three
+    distinct variants:
+        Buffered stdio: fopen, fread, fwrite, fclose.
+        POSIX syscalls: open, read, write, close.
+        Memory-mapped I/O: open, fstat (to get file size), mmap, write (to
+        STDOUT_FILENO), munmap, close.
+
+    Requirements: Handle partial reads and writes properly in the syscall
+    variant, unmap/close cleanly on all paths, and contrast user-space
+    buffering, kernel transitions, and page-cache mapping.
+
+The three programs take one or more files and print them in order, so
+that each can be compared with cat.  The buffer of the first two is a make
+variable, 64 bytes by default.  With it, the system-call version makes over
+a million calls, and the stream version, which asks for the same 64 bytes,
+makes reads of 4096 bytes; strace -c shows the difference, and rebuilding
+with BUF_SIZE=65536 removes it.  write_all() is a TODO in cat_syscall.c and
+is given in cat_mmap.c, which comes after it.  cat_mmap refuses anything
+that is not a regular file, because a pipe reports a size of 0 and would
+otherwise be printed as empty, with exit status 0.  A /proc file is regular
+and has a size of 0; cat_mmap prints nothing for it, which shows that a
+mapping relies on the reported size.

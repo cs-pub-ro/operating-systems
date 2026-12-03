@@ -1,0 +1,7 @@
+add 1 alice
+add 2 bob
+add 3 carol
+del 2
+add 4 dave
+print
+commit

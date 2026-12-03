@@ -1,0 +1,80 @@
+Your task is to generate a complete, comprehensive, and highly detailed lab session prompt/specification for the first session of the I/O chapter ("File I/O, Offsets, Memory-Mapped I/O, and Terminal Control") for a 2nd-year Bachelor's level Operating Systems class.
+
+Context & Prerequisites:
+
+    Target Audience: 2nd-year undergraduate CS students.
+
+    Topics Covered So Far: Software stack (syscalls, library calls, static/dynamic libraries, kernel types), memory management (malloc, virtual memory, mmap), processes (fork, exec, wait), threads (pthread_create, pthread_join), and basic synchronization (pthread_mutex_t lock/unlock).
+
+    Current Topic: First session of the I/O chapter — file descriptors vs. FILE* buffered streams, open/read/write/close, fopen/fread/fwrite/fclose, mmap-backed file I/O, file offsets via lseek, structured binary/text serialization for persistence, and ioctl for terminal attributes.
+
+Structure of the Output:
+Provide the contents similar to the other labs in this directory, look at the existing lab sessions first.
+
+    08-io-basics-live/ (or the corresponding live lab directory): Skeleton code and minimal instructions for the live lab session (only essential information, function signatures, I/O helpers/stubs where needed, and goals; no full solutions or lengthy walkthroughs).
+
+    08-io-basics-full/ (or the corresponding full lab directory): Complete reference solutions, in-depth explanations of every task and design trade-off, step-by-step guidance, and automated test scripts/infrastructure to validate all demos, exercises, and bonuses.
+
+Lab Session Contents:
+The session mixes collaborative Demos (performed alongside the lab assistant) and independent Exercises/Bonuses (completed by students with lab assistant support):
+
+Demo 01: Minimal cat in Three Ways
+
+    Goal: Compare buffered C standard library I/O, unbuffered POSIX system calls, and memory-mapped file I/O.
+
+    Description: Implement a minimal cat command for files in three distinct variants:
+
+        Buffered stdio: fopen, fread, fwrite, fclose.
+
+        POSIX syscalls: open, read, write, close.
+
+        Memory-mapped I/O: open, fstat (to get file size), mmap, write (to STDOUT_FILENO), munmap, close.
+
+    Requirements: Handle partial reads and writes properly in the syscall variant, unmap/close cleanly on all paths, and contrast user-space buffering, kernel transitions, and page-cache mapping.
+
+Demo 02: Offset-Aware Minimal cat
+
+    Goal: Manipulate file offsets explicitly using lseek.
+
+    Description: Implement a minimal cat that accepts a file path and a byte offset, seeks to that offset using lseek, and prints the remaining bytes from that offset to standard output using read and write.
+
+    Requirements: Validate offset arguments, check lseek return values (off_t), handle offsets at/beyond EOF gracefully, and explain how the kernel maintains per-open-file description offsets.
+
+Exercise 01: Minimal xxd (Hex Dump Utility)
+
+    Goal: Binary data inspection, byte formatting, and fixed-width chunked reading.
+
+    Description: Implement a minimal xxd-style hex dump utility that reads a file (e.g., in 16-byte lines) and outputs byte offsets in hexadecimal, hexadecimal byte representations, and a printable ASCII side column (replacing non-printable bytes with .).
+
+    Requirements: Handle partial final lines cleanly when file size is not a multiple of 16, format offsets and spacing deterministically for diff-based grading, and work on both text and binary files.
+
+Exercise 02: Minimal tail Command
+
+    Goal: Reverse/seek-based scanning or sliding-window buffering over files.
+
+    Description: Implement a minimal tail command that prints the last N lines (defaulting to e.g. 10 lines, or configurable via CLI argument) of a file.
+
+    Requirements: Support regular files (using lseek backward from SEEK_END in chunks to locate newlines efficiently) as well as handling edge cases such as empty files, files with fewer than N lines, files without a trailing newline, and non-seekable inputs/fallback behavior if applicable.
+
+Exercise 03: Persistent In-Memory Database (commit)
+
+    Goal: Persist in-memory state to disk safely upon receiving a commit command.
+
+    Description: Build upon the earlier in-memory key-value database exercise from the prevoious sessions. Keep operations in memory and persist the current database state to a backing file when the commit command is issued (and optionally load existing committed state on startup if the file exists).
+    Start from the existing in-memory database implementation, the students should only implement the new operation, and the existing skel must be based on the solutions of the databse from the memory session.
+
+    Requirements: Define a clean, deterministic on-disk format (handling keys/values safely, including lengths or escaping/framing so arbitrary strings don't corrupt parsing), preserve thread-safety if adapting the parallel/synchronized database variant, and ensure atomic/complete writes (write loop + fsync/flush) so commit produces a valid file on disk.
+
+Bonus 01: Minimal tr (Character Translator)
+
+    Goal: Stream/buffer character mapping and CLI argument parsing.
+
+    Description: Implement a minimal tr SET1 SET2 utility that reads input and translates characters found in SET1 to the corresponding character in SET2 (handling cases where SET1 is longer than SET2, such as repeating the last character of SET2 per standard tr behavior).
+
+Bonus 02: Terminal Echo Control via ioctl
+
+    Goal: Interact with terminal line discipline using ioctl.
+
+    Description: Configure terminal output/line discipline so local character echo is disabled (echo off, useful for password/secret prompts), read input, and reliably restore the original terminal state before exiting (including handling signals/errors so the user's terminal isn't left with echo disabled). Note where ioctl (e.g., TCGETS/TCSETS or terminal ioctls) applies and contrast with termios if helpful in the full notes.
+
+Please generate the complete file structures, Makefiles, README.md instructions for both live and full directories, C skeleton files, C solution files, and everything else needed to match the other sessions. Ensure all C code is strictly POSIX/C11 compliant, compiles cleanly with -Wall -Wextra -Werror (or standard strict flags), and includes clear error handling.

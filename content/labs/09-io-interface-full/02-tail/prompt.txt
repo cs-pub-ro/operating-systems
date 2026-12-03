@@ -1,0 +1,27 @@
+From dev/prompt-lab-09.txt:
+
+Exercise 02: Minimal tail (Backward File Reading)
+
+    Goal: Use backward lseek scans to efficiently find and print the last
+    N lines of a file.
+
+    Description: Implement tail -n N by seeking to the end of the file,
+    reading backward in blocks, and counting newlines until the requested
+    number of lines is found, then printing from that point.
+
+    Requirements: Handle files with no final newline, files with fewer
+    than N lines, and fall back to sequential reading if lseek fails on
+    non-seekable inputs like pipes.
+
+lseek(fd, 0, SEEK_END) returns the size and also tells whether the input
+can be seeked; ESPIPE (a pipe, a terminal) and EINVAL (some /proc files)
+select the fallback.  The fallback, tail_stream(), is given: it reads the
+whole input into a buffer that doubles in size and does the same count in
+memory.  The student writes the backward scan, find_start(), and the copy
+from the offset it returns, which is demo 02.  The scan skips the newline
+at the end of the file by its offset (size - 1), not as the first newline
+found, so that a file without a final newline is also handled.  The test
+compares with tail -n on files built to make the scan fail (empty, only
+newlines, no final newline, lines longer than a block, newlines at the
+block edges), each given as a file name, a redirection and a pipe, and
+counts the reads strace reports for the last 10 lines of a large file.

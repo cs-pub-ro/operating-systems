@@ -1,0 +1,24 @@
+From dev/prompt-lab-09.txt:
+
+Bonus 01: Minimal tr (Character Translation)
+
+    Goal: Build a character translation filter that processes standard
+    input to standard output.
+
+    Description: Implement tr SET1 SET2, translating every character of
+    SET1 to the character at the same position in SET2; when SET2 is
+    shorter, its last character is repeated.
+
+    Requirements: Process the input in buffered chunks, using a 256-entry
+    translation table.
+
+Sets accept ranges (a-z), a '-' at either end as itself, and the escapes
+\n, \t and \\; any other character after a backslash leaves the backslash
+as itself.  next_char(), which handles the escapes, is given, so that the
+student parses only the ranges.  A backward range, and an empty SET2 with a
+non-empty SET1, are errors, as in GNU tr.  The last appearance of a
+character in SET1 decides, which the table does without extra code.  The
+copy is the loop of demo 01 on standard input with a 64 KiB buffer,
+translating in place.  The test compares with tr -- under LC_ALL=C, on an
+input that contains all 256 byte values, and translates a 2 MB input and
+translates it back.

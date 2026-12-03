@@ -1,0 +1,30 @@
+From dev/prompt-lab-09.txt:
+
+Exercise 03: Persistent In-Memory Database (Commit Operation)
+
+    Goal: Persist an in-memory data structure safely to disk.
+
+    Description: Start from the solution of the in-memory database
+    exercise of the memory session.  Students implement only the new
+    commit operation, which writes the whole database to a file; the
+    next start loads it back.
+
+    Requirements: Use an on-disk format framed by lengths, so that the
+    file can be read back without ambiguity, and make the writes atomic
+    and complete: a write_all() loop, and fsync() before the file is
+    trusted.
+
+The database is the bonus-in-mem-database of session 03, with db_init(),
+db_add(), db_remove(), db_print() and db_free() unchanged, and two new
+commands, print and commit.  The format is a header ("SODB", a version, a
+count), then each record as an int32 id, a uint32 length and the bytes of
+the name without a '\0'; every integer is 4 bytes, in the byte order of the
+machine.  db_load() is given and checks all of it, including that nothing
+follows the last record, so that reloading the file shows a wrong
+db_write().  The student writes db_write() and db_commit().  "Atomic" means
+that the previous commit is never damaged: the commit writes <path>.tmp,
+calls fsync() on it, checks close(), and renames it over the file; on any
+failure it removes the temporary file and leaves the previous commit in
+place.  The fsync() of the directory is a question in FURTHER.md.  The test
+compares the file with the expected bytes of the format, checks the order
+of the calls with strace, and makes a commit into a read-only directory.

@@ -13,7 +13,7 @@
 
 set -u
 
-readonly LAST_SESSION=8
+readonly LAST_SESSION=9
 
 # Terminal colours, but only when the output is a terminal: piping the report
 # into a file or a pager should not fill it with escape sequences.
@@ -281,6 +281,13 @@ check_session_08() {
 	check_command valgrind optional "needed for Helgrind, in the binary tree task and the further work"
 }
 
+check_session_09() {
+	heading "Session 09 -- The I/O Interface. File I/O"
+	check_command strace
+	check_command xxd
+	check_time
+}
+
 # The package that provides a tool, for the package manager this machine uses.
 # A tool with no entry is its own package, which is true of most of them.
 package_for() {
@@ -307,6 +314,13 @@ package_for() {
 		;;
 	/usr/bin/time)
 		echo time
+		;;
+	xxd)
+		case "$manager" in
+		apt-get) echo xxd ;;
+		dnf) echo vim-common ;;
+		*) echo vim ;;
+		esac
 		;;
 	nc)
 		case "$manager" in
@@ -394,6 +408,7 @@ main() {
 		check_session_06
 		check_session_07
 		check_session_08
+		check_session_09
 	else
 		check_common
 		"check_session_$(printf '%02d' "$session")"

@@ -1,0 +1,26 @@
+From dev/prompt-lab-09.txt:
+
+Exercise 01: Minimal xxd (Hexadecimal Viewer)
+
+    Goal: Practice structured binary file reading and formatted output
+    generation.
+
+    Description: Implement a utility that reads a file in fixed 16-byte
+    blocks and prints the offset, the hex bytes and the ASCII
+    representation, matching xxd's default format.
+
+    Requirements: Handle partial final blocks and non-printable characters
+    cleanly.
+
+The output must be identical to that of xxd with no options, and the check
+is diff against xxd, not reading the output.  The skeleton gives main(),
+the open() and the loop over blocks; the student writes read_full() and
+print_line().  read_full() is the purpose of the exercise and is given as a
+single read(), so that a dump that is correct on every file is still wrong
+on a pipe that delivers the input in parts.  That pipe is in Check Your
+Work and in test.sh, and a single read() fails both.  The buffer is
+unsigned char, so that %02x prints a byte and not a sign-extended int.
+Printable is 0x20..0x7e, written out, which is what xxd uses in every
+locale.  The strace -c item and FURTHER.md measure the cost of 16-byte reads
+and of printing one character at a time, and FURTHER.md describes a
+version that is faster than xxd.
