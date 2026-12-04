@@ -4,29 +4,31 @@ Optional.
 
 ## Things to try
 
-1. **Survive Ctrl+C**: restore the terminal from a handler for `SIGINT`, set up with `sigaction()`, and then let the program end.
-   Test it from `sh`, where nobody repairs the terminal for you.
-1. **Read from the terminal, whatever the standard input is**: open `/dev/tty` and use that descriptor for the prompt, the settings and the read.
-   Then `echo something | ./password` still asks at the keyboard.
+1. **Handle Ctrl+C**: restore the terminal in a `SIGINT` handler installed with `sigaction()`, then let the program exit.
+   Test it from `sh`, which does not restore the terminal for you.
+1. **Read from the terminal even when the standard input is something else**: open `/dev/tty` and use that descriptor for the prompt, the settings and the read.
+   Then `echo something | ./password` still reads the password from the keyboard.
 1. **Print a star for every character typed.**
-   The driver hands over whole lines; to see each key as it is pressed, the line mode, `ICANON`, has to go too, and with it Backspace: the program now does the editing.
-1. **Look at the terminal from outside**: while the program waits at its prompt, run `stty -a < /dev/pts/N` in another terminal, with the number that `tty` prints in the first.
+   The driver passes input to the program one line at a time.
+   To get each key as it is pressed, you also have to turn off line mode (`ICANON`).
+   This also disables Backspace, so the program has to handle editing itself.
+1. **Inspect the terminal from another terminal**: while the program waits at its prompt, run `stty -a < /dev/pts/N` in a second terminal, where `N` is the number that `tty` prints in the first one.
 
 ## Questions to answer
 
-* Who prints the letters when you type at a shell prompt, and when you type into `cat`?
+* Who prints the characters when you type at a shell prompt, and when you type into `cat`?
 * Why does the program print a newline after reading the password?
 * Two programs have the same terminal as their standard input.
-  One turns the echo off.
+  One turns echo off.
   What does the other see?
 * Why does `tcgetattr()` fail on a pipe?
 
 ## Discussion points
 
-* **Read and write are not the whole interface.**
-  Every kind of channel has its own controls, and `ioctl()` is the door to them.
-* **State that outlives the program has to be restored by the program.**
-  Memory and descriptors are cleaned up by the kernel at exit; the settings of a device are not.
+* **The I/O interface has more operations than read and write.**
+  Each kind of channel has its own settings, and `ioctl()` is the call that accesses them.
+* **If a program changes state that lasts after it exits, the program has to restore that state.**
+  The kernel frees memory and closes descriptors when a program exits, but it does not reset device settings.
 
 ## References
 

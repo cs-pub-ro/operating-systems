@@ -6,13 +6,13 @@
 
 ## Goal
 
-List the entries of a directory, with the type, the permissions and the size of each, like a short `ls -la`.
-Afterwards you will be able to read a directory, and to ask the kernel what it knows about a file without opening it.
+List the entries of a directory with the type, permissions and size of each one, like a simplified `ls -la`.
+After this exercise you will be able to read a directory, and to get information about a file from the kernel without opening the file.
 
 ## Background
 
 A directory is a list of names.
-It is read with calls of its own:
+It has its own calls for reading it:
 
 ```c
 DIR *opendir(const char *name);
@@ -20,11 +20,12 @@ struct dirent *readdir(DIR *dirp);
 int closedir(DIR *dirp);
 ```
 
-`readdir()` returns one entry per call, in no particular order, and `NULL` after the last.
-The entry has a name, `d_name`, and almost nothing else: `.` and `..` are among them.
+`readdir()` returns one entry per call, in no particular order, and `NULL` after the last entry.
+An entry holds a name, `d_name`, and almost nothing else.
+The entries include `.` and `..`.
 
-Everything else about a file is in its inode, and `stat()` or `lstat()` copies it into a `struct stat`: `st_size` is the size, and `st_mode` holds both the type of the file and its permission bits.
-The two differ for a symbolic link: `stat()` describes the file the link points to, `lstat()` the link itself.
+The rest of the information about a file is in its inode, and `stat()` or `lstat()` copies it into a `struct stat`: `st_size` is the size, and `st_mode` holds both the file type and the permission bits.
+The two calls differ for symbolic links: `stat()` describes the file the link points to, and `lstat()` describes the link itself.
 
 | Type | Test | Letter |
 | --- | --- | --- |
@@ -34,18 +35,19 @@ The two differ for a symbolic link: `stat()` describes the file the link points 
 | character, block device | `S_ISCHR(mode)`, `S_ISBLK(mode)` | `c`, `b` |
 | FIFO, socket | `S_ISFIFO(mode)`, `S_ISSOCK(mode)` | `p`, `s` |
 
-The permissions are the lowest nine bits, from `0400`, read for the owner, down to `0001`, execute for the others.
-`<sys/stat.h>` names them too: `S_IRUSR`, `S_IWUSR`, `S_IXUSR`, then the same with `GRP` and with `OTH`.
+The permissions are the lowest nine bits, from `0400` (read for the owner) down to `0001` (execute for others).
+`<sys/stat.h>` also defines names for them: `S_IRUSR`, `S_IWUSR`, `S_IXUSR`, and the same with `GRP` and `OTH`.
 
 ## Your Task
 
-`ls.c` prints one line, about the directory itself, with a string of question marks for its mode.
+`ls.c` currently prints one line about the directory itself, with a string of question marks in place of its mode.
 Complete the three TODOs.
 
-1. **`mode_string()`** — the letter of the type, and `r`, `w`, `x` or `-` for each of the nine bits.
+1. **`mode_string()`**: build the type letter, followed by `r`, `w`, `x` or `-` for each of the nine permission bits.
 1. **Read the directory** and print every name in it.
-1. **One line per entry**, like the one the program prints now.
-   `lstat()` takes a path, and the name in an entry is not one, unless the program happens to run inside that directory.
+1. **Print one line per entry**, in the same format as the line the program prints now.
+   `lstat()` takes a path.
+   The name in an entry works as a path only if the program runs inside that directory.
 
 ## Build & Run
 
@@ -58,12 +60,12 @@ make
 ## Check Your Work
 
 * `./ls` and `ls -la` show the same entries, with the same first column and the same sizes.
-  The order differs; decide how to compare the two lists without reading them side by side.
-* `./ls /etc`, run from this directory, shows sizes and no errors.
-  If it prints *No such file or directory* for names it has just read, look at what you gave `lstat()`.
-* Make one of each and list them: `mkdir d`, `ln -s ls.c link`, `mkfifo fifo`, `chmod 000 secret.txt`.
-  `stat -c '%A %s %n' *` is a second opinion.
-* `./ls /dev` shows letters you have not seen in your home directory.
-* `./ls ls.c` fails with a message that says why.
-* Bring to the teaching assistant: `./ls` lists a file you cannot read, with its size.
-  Which permission, on what, did that need?
+  The order is different; find a way to compare the two lists without reading them side by side.
+* When run from this directory, `./ls /etc` shows sizes and no errors.
+  If it prints *No such file or directory* for names it has just read, check what you passed to `lstat()`.
+* Create one file of each kind and list them: `mkdir d`, `ln -s ls.c link`, `mkfifo fifo`, `chmod 000 secret.txt`.
+  Use `stat -c '%A %s %n' *` to check the result.
+* `./ls /dev` shows type letters that do not appear in your home directory.
+* `./ls ls.c` fails with an error message that explains why.
+* Discuss with the teaching assistant: `./ls` lists a file you cannot read, including its size.
+  Which permission did that need, and on what?
