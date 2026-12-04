@@ -42,7 +42,7 @@ int main(int argc, char *argv[])
 	in = fopen(argv[1], "rb");
 	if (in == NULL) {
 		perror(argv[1]);
-		goto fail;
+		return -1;
 	}
 
 	/*
@@ -55,8 +55,9 @@ int main(int argc, char *argv[])
 
 	/*
 	 * TODO 2: `pos` is the offset printed in front of a line, counted
-	 * from the start of the file.  After a move that was counted from the
-	 * end, the program does not know it: ask, with ftell().
+	 * from the start of the file. Use ftell() to find the offset when
+	 * you move it from the end of the file (i.e. when you receive a
+	 * negative number as an argument)
 	 */
 	pos = 0;
 
@@ -70,22 +71,19 @@ int main(int argc, char *argv[])
 		len = format_line(line, pos, data, n);
 		if (fwrite(line, 1, len, stdout) != len) {
 			perror("fwrite");
-			goto fail_in;
+			fclose(in);
+			return -1;
 		}
 		pos += n;
 	}
 
 	if (ferror(in)) {
 		perror("fread");
-		goto fail_in;
+		fclose(in);
+		return -1;
 	}
 
 	fclose(in);
 
 	return 0;
-
-fail_in:
-	fclose(in);
-fail:
-	return -1;
 }

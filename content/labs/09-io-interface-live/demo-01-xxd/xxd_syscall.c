@@ -23,8 +23,8 @@ int main(int argc, char *argv[])
 
 	/*
 	 * TODO 1: open the input file for reading and the output file for
-	 * writing, with open().  Say with flags what "w" said to fopen(), and
-	 * think about what a file that is created needs besides a name.
+	 * writing, with open(). Use flags to specify the "mode" from fopen
+	 * (see `man fopen` for equivalents).
 	 */
 
 	/*
