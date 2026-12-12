@@ -25,7 +25,7 @@ Then use the observer to compare the workloads and IPC mechanisms and explain th
 ## Support Code
 
 ```text
-├── MODULE.bazel, .bazelrc     # Bazel workspace
+├── MODULE.bazel .bazelversion # Bazel workspace, pinned Bazel version
 ├── market-data/               # market data feed (producer -> consumer)
 ├── cpu-intensive/             # consumer does heavy computation (Collatz)
 ├── io-intensive/              # many small I/O operations
@@ -134,10 +134,44 @@ Pick what you find interesting; each feature must be documented in `REPORT.md` (
 
 ## Building and Running
 
-Everything runs inside the course **virtual machine** (Linux with BTF, `clang`, `libbpf-dev`, `bpftool`).
+Everything runs inside the course [virtual machine](../../info/resources/README.md#virtual-machine) (Ubuntu 26.04).
+
+### Setup
+
+The VM does not come with the eBPF toolchain or with Bazel, so install them once:
+
+1. Install the compiler, `libbpf` and `bpftool`:
+
+   ```console
+   sudo apt update
+   sudo apt install -y build-essential clang llvm libbpf-dev bpftool
+   ```
+
+   `clang` compiles the kernel side to BPF bytecode, `bpftool` generates `vmlinux.h` and the skeleton headers, and `libbpf-dev` provides the library the user side links against.
+
+1. Install Bazel through [Bazelisk](https://github.com/bazelbuild/bazelisk), which downloads the Bazel version pinned in `.bazelversion` on first use:
+
+   ```console
+   ARCH=$(dpkg --print-architecture)    # amd64, or arm64 on Apple Silicon
+   sudo curl -fL -o /usr/local/bin/bazel \
+       "https://github.com/bazelbuild/bazelisk/releases/latest/download/bazelisk-linux-$ARCH"
+   sudo chmod +x /usr/local/bin/bazel
+   ```
+
+1. Check that everything is in place:
+
+   ```console
+   bazel version
+   clang --version
+   sudo bpftool version
+   ls /sys/kernel/btf/vmlinux    # the kernel must expose BTF type information
+   ```
+
+### Build and run
+
+Build everything from the assignment directory, the one holding `MODULE.bazel`:
 
 ```console
-cd public/
 bazel build //...
 ```
 
