@@ -1,0 +1,25 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+
+EXAMPLES = {
+    "io-net": "net-sock",
+    "io-shm": "shm",
+    "io-unix": "unix-sock",
+    "net-iovec": "net-sock-iovec",
+}
+
+[
+    cc_binary(
+        name = "%s-%s" % (prefix, role),
+        srcs = [
+            "%s/%s.c" % (src_dir, role),
+            "%s/include/utils.h" % src_dir,
+            "shared-libs/helper.h",
+        ],
+        linkopts = ["-pthread"],
+    )
+    for prefix, src_dir in EXAMPLES.items()
+    for role in [
+        "producer",
+        "consumer",
+    ]
+]

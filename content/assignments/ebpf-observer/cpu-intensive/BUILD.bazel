@@ -1,0 +1,40 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library")
+
+cc_library(
+    name = "cpuint-collatz",
+    srcs = ["shm/collatz.c"],
+    hdrs = ["shm/include/utils.h"],
+)
+
+[
+    cc_binary(
+        name = "cpuint-shm-%s" % role,
+        srcs = ["shm/%s.c" % role],
+        linkopts = ["-pthread"],
+        deps = [":cpuint-collatz"],
+    )
+    for role in [
+        "producer",
+        "consumer",
+    ]
+]
+
+SOCKET_EXAMPLES = {
+    "cpuint-net": "net-sock",
+    "cpuint-unix": "unix-sock",
+}
+
+[
+    cc_binary(
+        name = "%s-%s" % (prefix, role),
+        srcs = [
+            "%s/%s.c" % (src_dir, role),
+            "%s/include/utils.h" % src_dir,
+        ],
+    )
+    for prefix, src_dir in SOCKET_EXAMPLES.items()
+    for role in [
+        "producer",
+        "consumer",
+    ]
+]

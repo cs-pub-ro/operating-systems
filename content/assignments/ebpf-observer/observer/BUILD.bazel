@@ -1,0 +1,55 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library")
+
+# bpftool often lives in sbin, which isn't usually in PATH
+SET_PATH = 'export PATH="$$PATH:/usr/sbin:/usr/local/sbin"; '
+
+BPFTOOL = "$${BPFTOOL:-bpftool}"
+
+genrule(
+    name = "vmlinux_h",
+    outs = ["vmlinux.h"],
+    cmd = SET_PATH + BPFTOOL + " btf dump file /sys/kernel/btf/vmlinux format c > $@",
+    tags = [
+        "no-cache",
+        "no-remote",
+        "no-sandbox",
+    ],
+)
+
+genrule(
+    name = "observer_bpf_o",
+    srcs = [
+        "observer.bpf.c",
+        "observer.h",
+        ":vmlinux_h",
+    ],
+    outs = ["observer.bpf.o"],
+    cmd = "clang -g -O2 -target bpf -I$(RULEDIR) -c $(location observer.bpf.c) -o $@",
+)
+
+genrule(
+    name = "observer_skel_h",
+    srcs = [":observer_bpf_o"],
+    outs = ["observer.skel.h"],
+    cmd = SET_PATH + BPFTOOL + " gen skeleton $(location :observer_bpf_o) > $@",
+)
+
+cc_library(
+    name = "observer_skel",
+    hdrs = [":observer_skel_h"],
+    includes = ["."],
+)
+
+cc_binary(
+    name = "observer",
+    srcs = [
+        "main.c",
+        "observer.h",
+    ],
+    copts = [
+        "-Wall",
+        "-Wextra",
+    ],
+    linkopts = ["-lbpf"],
+    deps = [":observer_skel"],
+)

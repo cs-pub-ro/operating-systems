@@ -1,0 +1,53 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library")
+
+# bpftool often lives in sbin, which isn't usually in PATH
+SET_PATH = 'export PATH="$$PATH:/usr/sbin:/usr/local/sbin"; '
+
+BPFTOOL = "$${BPFTOOL:-bpftool}"
+
+genrule(
+    name = "vmlinux_h",
+    outs = ["vmlinux.h"],
+    cmd = SET_PATH + BPFTOOL + " btf dump file /sys/kernel/btf/vmlinux format c > $@",
+    tags = [
+        "no-cache",
+        "no-remote",
+        "no-sandbox",
+    ],
+)
+
+genrule(
+    name = "counter_bpf_o",
+    srcs = [
+        "counter.bpf.c",
+        ":vmlinux_h",
+    ],
+    outs = ["counter.bpf.o"],
+    cmd = "clang -g -O2 -target bpf -I$(RULEDIR) -c $(location counter.bpf.c) -o $@",
+)
+
+genrule(
+    name = "counter_skel_h",
+    srcs = [":counter_bpf_o"],
+    outs = ["counter.skel.h"],
+    cmd = SET_PATH + BPFTOOL + " gen skeleton $(location :counter_bpf_o) > $@",
+)
+
+cc_library(
+    name = "counter_skel",
+    hdrs = [":counter_skel_h"],
+    includes = ["."],
+)
+
+cc_binary(
+    name = "counter",
+    srcs = [
+        "main.c",
+    ],
+    copts = [
+        "-Wall",
+        "-Wextra",
+    ],
+    linkopts = ["-lbpf"],
+    deps = [":counter_skel"],
+)
