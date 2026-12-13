@@ -25,8 +25,8 @@ Optional.
 
 ## Discussion points
 
-* **A filter does not know its neighbours.**
-  It reads 0 and writes 1, and the shell decides what they are.
+* **A filter reads descriptor 0 and writes descriptor 1.**
+  The shell decides what the two are connected to.
 * **A pipe has two ends, and each end reports that the other one is gone.**
   The reader gets 0 from `read()`.
   The writer gets a signal, `SIGPIPE`.

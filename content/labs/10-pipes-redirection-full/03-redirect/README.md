@@ -52,7 +52,7 @@ cat out.log
 
 ## Results and Explanations
 
-### TODO 1 and 2 — the file, on descriptors 1 and 2
+### TODO 1 and 2: the file, on descriptors 1 and 2
 
 ```C
 fd = open(argv[1], O_WRONLY | O_CREAT | O_TRUNC, 0644);
@@ -69,7 +69,7 @@ if (dup2(fd, STDOUT_FILENO) < 0 ||
 close(fd);
 ```
 
-All of it in the child.
+All of this code runs in the child.
 Done in the parent, before `fork()`, it would redirect the launcher's own output as well, and for good.
 
 After the two `dup2()` calls the file has three descriptors: `fd`, 1 and 2.
@@ -87,7 +87,7 @@ l-wx------ 1 student student 64 Dec 14 10:20 1 -> /home/student/03-redirect/out.
 l-wx------ 1 student student 64 Dec 14 10:20 2 -> /home/student/03-redirect/out.log
 ```
 
-### TODO 3 — the command
+### TODO 3: the command
 
 ```C
 execvp(argv[2], argv + 2);
@@ -113,7 +113,7 @@ The message of `perror()` is in the file.
 It was written to descriptor 2, after the `dup2()`, so it went where the command's errors were meant to go.
 The shell does the same with `no-such-command &> out.log`.
 
-### TODO 4 — the exit status
+### TODO 4: the exit status
 
 ```C
 if (WIFEXITED(status))

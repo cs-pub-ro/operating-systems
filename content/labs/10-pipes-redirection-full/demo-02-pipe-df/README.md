@@ -47,7 +47,7 @@ make
 
 ## Results and Explanations
 
-### TODO 1 — the pipe and the child
+### TODO 1: the pipe and the child
 
 ```C
 if (pipe(fds) < 0) {
@@ -67,7 +67,7 @@ if (pid < 0) {
 The pipe is created before the `fork()`, so that the child inherits it.
 That is the only way two processes come to share a pipe: it has no name that a second process could open.
 
-### TODO 2 — the child
+### TODO 2: the child
 
 ```C
 if (pid == 0) {
@@ -100,17 +100,17 @@ dff: No such file or directory
 the command failed, with exit status 127
 ```
 
-The `_exit(127)` is not optional.
+The child must call `_exit(127)` here.
 Without it, a child whose `exec()` failed goes on running the code of the parent: it would close a descriptor, read from the pipe and print a report, and there would be two "parents".
 `_exit()` and not `exit()`, so that the buffers of the C library that the child copied from the parent are not written a second time.
 
-### TODO 3 — the parent closes the write end
+### TODO 3: the parent closes the write end
 
 ```C
 close(fds[1]);
 ```
 
-One line, and the one that is forgotten.
+This is one line, and it is the one that students most often forget.
 Without it the program prints nothing and never ends.
 
 `df` writes its lines and exits, and its descriptors are closed.

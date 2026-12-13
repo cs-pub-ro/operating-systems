@@ -59,7 +59,7 @@ It prints the same answer.
 `read_usage()` takes a `FILE *` and calls `fgets()` on it; whether the bytes come from a file, from a pipe that the shell made or from a pipe that `popen()` made is not its business.
 The three TODOs move the work of the shell, which is making the pipe and starting `df`, into the program.
 
-### TODO 1 — `popen()`
+### TODO 1: `popen()`
 
 ```C
 in = popen(command, "r");
@@ -72,7 +72,7 @@ if (in == NULL) {
 `popen()` fails only if the pipe or the new process cannot be created, which is rare.
 It does not fail when the command is wrong, as the next section shows.
 
-### TODO 2 and 3 — `pclose()` and the status
+### TODO 2 and 3: `pclose()` and the status
 
 ```C
 status = pclose(in);

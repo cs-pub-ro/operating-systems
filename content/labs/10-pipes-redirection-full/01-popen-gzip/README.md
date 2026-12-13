@@ -7,7 +7,7 @@
 ## Goal
 
 Reference implementation of a program that stores its output compressed by writing it to `gzip`, started with `popen()` in write mode.
-It is the first demo turned around: the program writes, the command reads.
+It is the first demo in the other direction: the program writes and the command reads.
 
 ## Background
 
@@ -38,7 +38,7 @@ log.gz: 2109344 bytes
 
 ## Results and Explanations
 
-### TODO 1 and 2 — the command line and `popen()`
+### TODO 1 and 2: the command line and `popen()`
 
 ```C
 if (snprintf(command, sizeof(command), "gzip -c > '%s'", argv[1])
@@ -59,7 +59,7 @@ The reference puts the name between single quotes; the reason is in the section 
 
 `snprintf()` returns the length the text would have had, so a result that does not fit is detected and not silently cut: a command cut in the middle is another command.
 
-### TODO 3 and 4 — writing and closing
+### TODO 3 and 4: writing and closing
 
 ```C
 if (write_log(out) < 0) {
@@ -95,7 +95,7 @@ log.gz: 1835008 bytes
 ```
 
 The file is 274,336 bytes short of its final size, and it is not a valid gzip file at that moment.
-Nothing is lost; the bytes are on the way.
+No data is lost: the remaining bytes have not reached the file yet.
 Some are in the buffer of `out`, in the program.
 Some are in the pipe, in the kernel.
 Some are inside `gzip`, which compresses in blocks and has not written the last one, and cannot until it knows that the input is over.

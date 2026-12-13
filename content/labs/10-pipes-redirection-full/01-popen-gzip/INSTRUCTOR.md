@@ -2,7 +2,7 @@
 
 ## Purpose
 
-A warm-up: four TODOs, about ten lines, and `popen()` in the direction the demo did not show.
+This is a warm-up: four TODOs, about ten lines, and `popen()` in the direction that the demo did not show.
 Everybody should finish it.
 The learning is in the checks: where the data is before `pclose()`, who opened the file, and what kills the program when the command fails.
 

@@ -40,7 +40,7 @@ and the same three lines in `numbers.txt`.
 
 ## Results and Explanations
 
-### TODO 1 — the file
+### TODO 1: the file
 
 ```C
 fd = open(argv[1], O_WRONLY | O_CREAT | O_TRUNC, 0644);
@@ -50,9 +50,9 @@ if (fd < 0) {
 }
 ```
 
-The flags of `>` in the shell: write, create, empty.
+These are the flags that the shell uses for `>`: write, create, empty.
 
-### TODO 2 — `write_all()`
+### TODO 2: `write_all()`
 
 ```C
 static int write_all(int fd, const char *buf, size_t len)
@@ -76,7 +76,7 @@ On a file on disk that hardly ever happens, and code that ignores the return val
 On a pipe or a socket it does happen: when the buffer of the pipe is nearly full, a `write()` can take what fits and return.
 The standard output of `tee` is usually a pipe or a terminal.
 
-### TODO 3 — the loop
+### TODO 3: the loop
 
 ```C
 while ((n = read(STDIN_FILENO, block, sizeof(block))) > 0) {
@@ -93,7 +93,7 @@ while ((n = read(STDIN_FILENO, block, sizeof(block))) > 0) {
 }
 ```
 
-The loop of session 09, with two destinations.
+This is the copy loop of session 09, with two destinations.
 
 What is different is what `read()` returns.
 On a file it fills the buffer, except at the end.
@@ -135,8 +135,8 @@ y
 The next `write()` of `tee` to its standard output gets the signal `SIGPIPE`, which ends `tee`: 141 is 128 + 13.
 The read end of the first pipe is closed with it, so `yes` gets the same signal at its next `write()`.
 
-Nobody told `yes` to stop.
-A pipeline shuts down from its end backwards, by itself, and without it `yes | head -1` would never return.
+No program told `yes` to stop.
+A pipeline shuts down from its end backwards, and without this `yes | head -1` would never return.
 
 `out.txt` has a few tens of kilobytes of `y` lines in it, 45,056 bytes on one run: what `tee` had copied before the signal came.
 

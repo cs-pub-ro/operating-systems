@@ -72,7 +72,7 @@ The bonus exercises are optional: start them if you finish the core exercises, o
 
 A program reads descriptor 0 and writes descriptors 1 and 2, and it does not know what they are connected to.
 The program that starts it decides, before `exec()`.
-Every task of this session is a case of that.
+Each task in this session either sets up those descriptors, or is the program they were set up for.
 
 Three things to do in every task, once your program works:
 

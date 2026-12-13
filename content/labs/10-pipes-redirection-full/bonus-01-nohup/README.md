@@ -37,7 +37,7 @@ make
 
 ## Results and Explanations
 
-### TODO 1 — the standard output, if it is a terminal
+### TODO 1: the standard output, if it is a terminal
 
 ```C
 if (isatty(STDOUT_FILENO)) {
@@ -58,7 +58,7 @@ if (isatty(STDOUT_FILENO)) {
 }
 ```
 
-Exercise 03, with a condition in front.
+This is the code of exercise 03, with a condition in front.
 `./nohup ls > list.txt` already has a file as its output, and it will be there after the terminal closes; replacing it with `nohup.out` would be wrong.
 
 `O_APPEND` and not `O_TRUNC`: `nohup.out` is one name for every command run in the directory, and the output of yesterday's run is not to be lost to today's.
@@ -66,7 +66,7 @@ With `O_APPEND` every `write()` goes to the end of the file as it is at that mom
 
 The mode is 0600: the output of a command may hold things that others should not read, and the file was not asked for by name.
 
-### TODO 2 — the standard error
+### TODO 2: the standard error
 
 ```C
 if (isatty(STDERR_FILENO)) {
@@ -88,7 +88,7 @@ ls: cannot access '/no/such/file': No such file or directory
 -rw-r--r-- 1 root root 3523 Sep 25 12:29 /etc/passwd
 ```
 
-### TODO 3 — the signal
+### TODO 3: the signal
 
 ```C
 signal(SIGHUP, SIG_IGN);
@@ -120,7 +120,7 @@ Bit 0 is signal 1, `SIGHUP`: the kernel's record that `grep`, which knows nothin
 A function set as a handler cannot survive in the same way: it is code of the old program, and after `exec()` that code is gone.
 `exec()` puts such signals back to their default action, and keeps the ignored ones ignored.
 
-### TODO 4 — no `fork()`
+### TODO 4: no `fork()`
 
 ```C
 execvp(argv[1], argv + 1);

@@ -27,7 +27,7 @@ Optional.
 
 ## Discussion points
 
-* **A wrapper sets things up and gets out of the way.**
+* **Some programs only prepare the process for another program.**
   `nohup`, `nice`, `env`, `sudo` and `time` change something about the process, then call `exec()`.
 * **A program should behave differently for a terminal and for a file.**
   `ls` prints in columns and in colour only on a terminal, and `isatty()` is how it knows.

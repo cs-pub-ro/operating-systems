@@ -40,7 +40,7 @@ HELLO PIPES
 
 ## Results and Explanations
 
-### TODO 1 — which end is whose
+### TODO 1: which end is whose
 
 ```C
 if (reading) {
@@ -58,7 +58,7 @@ The two modes are one piece of code with three names swapped.
 To read from the command, the caller keeps the read end and the command gets the write end as its descriptor 1.
 To write to it, the caller keeps the write end and the command gets the read end as its descriptor 0.
 
-### TODO 2, 3 and 4 — the second demo, in a function
+### TODO 2, 3 and 4: the second demo, in a function
 
 ```C
 *pid = fork();
@@ -92,7 +92,7 @@ In `"w"` mode the child's `close(ours)` is the one that lets the command see the
 The function reports a failed `fork()` or `pipe()` with -1.
 A command that cannot be started is reported later, by the status 127 from `wait_command()`: by the time `execvp()` fails, the function has already returned in the parent.
 
-### TODO 5 — `wait_command()`
+### TODO 5: `wait_command()`
 
 ```C
 close(fd);
@@ -106,7 +106,7 @@ if (WIFEXITED(status))
 return 128 + WTERMSIG(status);
 ```
 
-Close, then wait.
+The function closes the descriptor first and waits afterwards.
 `tr` prints when its input ends, and its input ends at this `close()`.
 
 The process ID is why the function has three parameters where `popen()` has two.

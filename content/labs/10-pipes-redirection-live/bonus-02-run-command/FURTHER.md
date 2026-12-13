@@ -26,12 +26,12 @@ Optional.
 
 ## Discussion points
 
-* **A shell is a programming language.**
-  Giving it a string built from data is running code that somebody else wrote.
+* **The shell interprets the whole command line.**
+  If a part of the line comes from data, the shell can run that part as a command.
 * **An argument array has no quoting rules.**
   Each string arrives in the command's `argv` exactly as it is.
-* **`popen()` is convenient, and that is all.**
-  Everything it does is a few system calls that you can make yourself.
+* **`popen()` is a shortcut for a few system calls.**
+  You can make the same calls yourself: `pipe()`, `fork()`, `dup2()`, `exec()` and `waitpid()`.
 
 ## References
 

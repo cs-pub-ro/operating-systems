@@ -1,4 +1,4 @@
-# Session 10: Pipes and Redirection — Full Contents
+# Session 10: Pipes and Redirection - Full Contents
 
 This directory holds the complete version of session 10: reference solutions, full explanations, the reference output of every command the exercises ask for, and a test script for every task.
 
@@ -39,11 +39,11 @@ By the end of this session you should be able to:
 
 Each task directory contains:
 
-* `README.md` — the tutorial: goal, background, how to build and run, and what the results mean.
-* `FURTHER.md` — optional extensions and discussion points, with answers (the exercises and the bonuses, not the demos).
-* `INSTRUCTOR.md` — notes for whoever runs the session.
-* `prompt.txt` — the note the exercise was written from.
-* `test.sh`, run by `make test` — a check of the reference solution against an independent reference: `df` and `awk`, `zcat`, `tee`, the shell's own `&>`, `bc` run from the shell, `wc`.
+* `README.md`: the tutorial: goal, background, how to build and run, and what the results mean.
+* `FURTHER.md`: optional extensions and discussion points, with answers (the exercises and the bonuses, not the demos).
+* `INSTRUCTOR.md`: notes for whoever runs the session.
+* `prompt.txt`: the note the exercise was written from.
+* `test.sh`, run by `make test`: a check of the reference solution against an independent reference: `df` and `awk`, `zcat`, `tee`, the shell's own `&>`, `bc` run from the shell, `wc`.
 
 ## The through-line of the session
 

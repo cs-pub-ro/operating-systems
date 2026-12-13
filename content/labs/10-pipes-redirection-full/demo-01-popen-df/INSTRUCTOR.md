@@ -2,8 +2,8 @@
 
 ## Purpose
 
-The shortest way from "a pipe in the shell" to "a pipe in my program".
-Students have typed `df | grep` for two years; here the same pipe is made by the program.
+This demo takes students from a pipe made by the shell to a pipe made by their own program.
+They already use pipes on the command line; here the program creates the same pipe.
 The point to leave them with is the status of `pclose()`: it is the only way the program learns that the command failed.
 
 ## Sequencing

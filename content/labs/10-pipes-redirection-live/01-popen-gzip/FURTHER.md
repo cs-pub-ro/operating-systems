@@ -30,10 +30,10 @@ Optional.
 
 ## Discussion points
 
-* **You can use a program as a library.**
-  Any tool that reads its standard input can be put at the end of your output.
-* **The command line is code.**
-  A shell runs it, so a file name that you paste into it can change what runs.
+* **Another program can do part of your program's work.**
+  You can send your output to any tool that reads its standard input.
+* **A shell runs the command line as code.**
+  A file name that you paste into the line can change what runs.
 * **The status of `pclose()` is the only report you get.**
   The command prints its own messages, and your program does not see them.
 

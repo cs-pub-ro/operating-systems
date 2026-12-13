@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The four calls that the rest of the session is made of, seen once together and slowly.
+This demo shows, once and slowly, the four calls that the rest of the session is built from.
 Every exercise after this one writes a variation of the child block; what students need from the demo is the picture of the two descriptor tables and the reason for each `close()`.
 
 ## Sequencing

@@ -2,8 +2,8 @@
 
 ## Purpose
 
-The main exercise of the session.
-Two pipes, four ends, two processes: eight descriptors to account for, and each one that is forgotten has a symptom.
+This is the main exercise of the session.
+It has two pipes with two ends each, in two processes, so students have eight descriptors to account for, and each one that is forgotten has a symptom.
 A student who can say why the program hangs with one `close()` missing has understood what lecture 10 called "when an end closes".
 
 ## Expected answers
@@ -19,7 +19,7 @@ The formulas and `ask_all()` are given, so the exercise is the plumbing and noth
 ## Before they start
 
 Have each student or team draw the picture first: two processes, two pipes, and the eight descriptors after `fork()`, with a cross on each one that has to be closed and the name of the process that closes it.
-The drawing takes three minutes and saves fifteen.
+The drawing takes a few minutes and prevents most of the mistakes listed below.
 
 ## Things students get wrong
 

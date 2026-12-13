@@ -1,4 +1,4 @@
-# Instructor Notes: Session 10 — Pipes and Redirection
+# Instructor Notes: Session 10, Pipes and Redirection
 
 Notes for preparing and running the session.
 Per-task notes are in `INSTRUCTOR.md` inside each task directory.
@@ -14,14 +14,14 @@ To keep to that, the skeletons are fuller than those of session 09: everything t
 
 ## The through-line
 
-1. **`demo-01-popen-df`** — `popen()` and `pclose()`; a command that fails while `popen()` succeeds.
-1. **`demo-02-pipe-df`** — `pipe()`, `fork()`, `dup2()`, `exec()`; the `close()` in the parent; `/proc/<pid>/fd`.
-1. **`01-popen-gzip`** — `popen()` in write mode; where the bytes are; `SIGPIPE`.
-1. **`02-tee`** — a filter: short reads, partial writes, a pipeline that shuts down from its end.
-1. **`03-redirect`** — `dup2()` onto a file before `exec()`; the exit status; one open file or two.
-1. **`04-bc-largest`** — two pipes and a conversation; the flush; the end that is left open.
-1. **`bonus-01-nohup`** — `isatty()`, `O_APPEND`, `SIGHUP` ignored, no `fork()`.
-1. **`bonus-02-run-command`** — no shell; an argument array; command injection.
+1. **`demo-01-popen-df`**: `popen()` and `pclose()`; a command that fails while `popen()` succeeds.
+1. **`demo-02-pipe-df`**: `pipe()`, `fork()`, `dup2()`, `exec()`; the `close()` in the parent; `/proc/<pid>/fd`.
+1. **`01-popen-gzip`**: `popen()` in write mode; where the bytes are; `SIGPIPE`.
+1. **`02-tee`**: a filter: short reads, partial writes, a pipeline that shuts down from its end.
+1. **`03-redirect`**: `dup2()` onto a file before `exec()`; the exit status; one open file or two.
+1. **`04-bc-largest`**: two pipes and a conversation; the flush; the end that is left open.
+1. **`bonus-01-nohup`**: `isatty()`, `O_APPEND`, `SIGHUP` ignored, no `fork()`.
+1. **`bonus-02-run-command`**: no shell; an argument array; command injection.
 
 ## Timing and pacing
 
@@ -80,19 +80,19 @@ They are named on the live session page, and are worth asking for at every desk.
 
 ## The bugs the session is built around
 
-* **The status of `pclose()` not checked** — the program goes on with an empty output.
-* **The parent keeps the write end** (`demo-02-pipe-df`) — the `read()` never returns 0.
-* **`fclose()` on a `popen()` stream**, or the file used before `pclose()` — a compressed file that is not finished.
-* **A writer whose reader is gone** (`01-popen-gzip`, `02-tee`) — ended by `SIGPIPE`, exit status 141, no message.
-* **Waiting for the buffer to fill** (`02-tee`) — nothing on the screen until the command ends.
-* **The redirection done in the parent** (`03-redirect`) — the launcher's own output is redirected too.
-* **The file opened twice** (`03-redirect`) — two file pointers, half of the output overwritten.
-* **"The order of the lines is wrong"** (`03-redirect`) — it is the buffering of the command, not the redirection.
-* **No `fflush()`** (`04-bc-largest`) — both processes wait.
-* **The child keeps the write end of its own input** (`04-bc-largest`) — `bc` never sees the end.
-* **`waitpid()` before the `close()`** (`04-bc-largest`, `bonus-02-run-command`) — the same.
-* **No `_exit()` after a failed `exec()`** — two copies of the parent.
-* **A file name pasted into a command line** (`bonus-02-run-command`) — a part of the name is run as a command.
+* **The status of `pclose()` not checked**: the program goes on with an empty output.
+* **The parent keeps the write end** (`demo-02-pipe-df`): the `read()` never returns 0.
+* **`fclose()` on a `popen()` stream**, or the file used before `pclose()`: a compressed file that is not finished.
+* **A writer whose reader is gone** (`01-popen-gzip`, `02-tee`): ended by `SIGPIPE`, exit status 141, no message.
+* **Waiting for the buffer to fill** (`02-tee`): nothing on the screen until the command ends.
+* **The redirection done in the parent** (`03-redirect`): the launcher's own output is redirected too.
+* **The file opened twice** (`03-redirect`): two file pointers, half of the output overwritten.
+* **"The order of the lines is wrong"** (`03-redirect`): it is the buffering of the command, not the redirection.
+* **No `fflush()`** (`04-bc-largest`): both processes wait.
+* **The child keeps the write end of its own input** (`04-bc-largest`): `bc` never sees the end.
+* **`waitpid()` before the `close()`** (`04-bc-largest`, `bonus-02-run-command`): the same.
+* **No `_exit()` after a failed `exec()`**: two copies of the parent.
+* **A file name pasted into a command line** (`bonus-02-run-command`): a part of the name is run as a command.
 
 ## Demonstrations worth the time
 

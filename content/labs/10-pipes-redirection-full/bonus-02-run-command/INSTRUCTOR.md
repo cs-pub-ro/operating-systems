@@ -2,8 +2,9 @@
 
 ## Purpose
 
-The second demo written as a reusable function, with a reason to prefer it over `popen()`: the shell between the program and the command.
-The injection check is the part to make sure every student who reaches this bonus has run.
+This bonus is the second demo written as a reusable function.
+It also gives a reason to prefer that function over `popen()`: `popen()` puts a shell between the program and the command.
+Make sure that every student who reaches this bonus runs the injection check.
 
 ## Expected answers
 

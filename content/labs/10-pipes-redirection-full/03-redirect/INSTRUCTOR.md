@@ -2,7 +2,8 @@
 
 ## Purpose
 
-`dup2()` on a file, without a pipe in the way: the plainest form of "set the descriptors up, then `exec()`".
+This exercise uses `dup2()` on a file, with no pipe involved.
+It is the simplest case of "set the descriptors up, then call `exec()`".
 It also carries the idea that connects this session to the previous one: a descriptor is not an open file, and two descriptors may or may not share a file pointer.
 
 ## Expected answers

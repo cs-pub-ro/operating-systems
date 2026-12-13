@@ -49,7 +49,7 @@ the largest: 1000000 / 13
 
 ## Results and Explanations
 
-### TODO 1 and 2 — two pipes, one child
+### TODO 1 and 2: two pipes, one child
 
 ```C
 if (pipe(to_bc) < 0) {
@@ -68,7 +68,7 @@ pid = fork();
 
 Four descriptors, and after the `fork()` each process has all four.
 
-### TODO 3 — the child
+### TODO 3: the child
 
 ```C
 if (dup2(to_bc[0], STDIN_FILENO) < 0 ||
@@ -94,7 +94,7 @@ The other two are the parent's ends, and the child has no use for them.
 
 `-l` loads the math library of `bc`, for `a()`, `e()`, `s()` and `l()`.
 
-### TODO 4 — the parent
+### TODO 4: the parent
 
 ```C
 close(to_bc[0]);
@@ -140,7 +140,8 @@ The program prints nothing and does not end.
 A `FILE` on a pipe is buffered by block, so nothing is sent until 4,096 bytes have gathered, and the formula is nine.
 The parent goes on to `fgets()` and waits for an answer.
 `bc` waits, in `read()`, for a question.
-Each process waits for the other, and neither will move: a **deadlock**, made of one missing call.
+Each process waits for the other, so neither continues.
+This is a **deadlock**, and one missing call causes it.
 
 Whenever two programs take turns over pipes, the writer has to flush at the end of its turn.
 
@@ -167,7 +168,7 @@ The parent has finished and has closed its write end, and waits for `bc` to end.
 One still is, in `bc` itself.
 `bc` is waiting for a formula that only `bc` could send.
 
-### TODO 5 — the end
+### TODO 5: the end
 
 ```C
 fclose(out);

@@ -2,8 +2,8 @@
 
 ## Purpose
 
-Exercise 03 applied to a tool that students have used, or will the first time they leave a job running on a server.
-Two new things: `isatty()`, and a signal ignored across `exec()`.
+This bonus applies exercise 03 to a tool that students have used, or will use the first time they leave a job running on a server.
+It adds two things: `isatty()`, and a signal that stays ignored across `exec()`.
 It is the first time a lab asks students to set a signal's disposition, so the README carries a paragraph of background.
 
 ## Expected answers
@@ -18,7 +18,7 @@ It is the first time a lab asks students to set a signal's disposition, so the R
 * **`fork()` kept from exercise 03.**
   It works; the parent waits and passes the status on.
   Then `kill -HUP` on the ID that the shell printed reaches the launcher, which does not ignore the signal unless the call is before the `fork()`, and the command is left running with no parent to report to.
-  A good conversation.
+  This is worth discussing with the student.
 * **The message printed after the standard error was redirected**: it lands in `nohup.out`.
 * **`dup2(2, 1)`**: the output joins the terminal that is about to go away.
 * **`O_TRUNC`** from habit.

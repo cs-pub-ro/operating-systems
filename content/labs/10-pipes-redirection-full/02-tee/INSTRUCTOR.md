@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The view from inside a pipeline.
+This exercise shows a pipeline from the inside.
 The code is session 09's copy loop with a second `write_all()`; students who did `bonus-01-tr` there have written all of it before.
 What is new is behaviour: a `read()` that returns early, and a program that is ended by a signal when its reader leaves.
 

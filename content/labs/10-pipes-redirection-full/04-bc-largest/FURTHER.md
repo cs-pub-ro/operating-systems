@@ -67,10 +67,11 @@ With answers.
 
 ## Discussion points
 
-* **A conversation needs an agreement.**
-  Here it is "one line of request, one line of answer"; without it, neither side knows when to read and when to write.
-* **Each side can wait for the other, for ever.**
-  When two processes are stopped, look at what each one is blocked in.
+* **The two programs have to agree on the format of the messages.**
+  Here the format is "one line of request, one line of answer".
+  Without it, neither side knows when to read and when to write.
+* **Two processes can block each other.**
+  When both have stopped, look at the system call that each one is blocked in.
 * **A pipe end that is left open looks like a program that is still writing.**
 * **`strace -p` and `/proc/<pid>/fd` on both processes** is the way to look at any two programs that have stopped talking.
 
