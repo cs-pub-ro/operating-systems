@@ -1,0 +1,28 @@
+From dev/prompt-lab-10.txt:
+
+6. An exercise with a bidirectional transfer where you send input and
+   receive output to / from a bc command.
+   Have an array of formulas, that "bc" can calculate, and receive output
+   and print the formula that gives the largest result.
+   One formula is sent, then its result is read, then the next formula is
+   sent (`bc` answers each line as soon as it gets it, also through a pipe).
+   The parent uses fdopen() on its two pipe ends, then fprintf(), fflush()
+   and fgets(); a missing fflush() makes the program wait for ever, and that
+   is one of the checks.
+   All the formulas in the array are valid and have short results: for a
+   formula with an error `bc` prints on the standard error and nothing on
+   the standard output.
+   Sending all the formulas first and reading all the results afterwards,
+   and the size of a pipe (64 KiB) that makes it block, go in FURTHER.md.
+
+And, from the part on time: the array of formulas, the parsing of the
+results and the comparison are provided, so that students write only the two
+pipes, the fork() / dup2() / exec() part and the closing of the pipe ends.
+
+ask_all() is given whole, with the fflush() in it, and the check asks for
+the call to be removed.  The eight formulas use the math library of bc, so
+that the largest is not obvious at a glance and `-l` is needed.
+
+The skeleton builds and says that the pipes are not there: `out` and `in`
+start as NULL, and the test that follows TODO 4 is the one that the finished
+program keeps for fdopen().

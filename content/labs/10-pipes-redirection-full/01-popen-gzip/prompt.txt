@@ -1,0 +1,24 @@
+From dev/prompt-lab-10.txt:
+
+3. An exercise with popen() to send input to a "gzip -c" command, with the
+   compressed output stored in a file.
+   Command line: `./compress <output.gz>`.
+   The program generates its own data (a given function that prints a few
+   hundred thousand lines of a log); the data goes to
+   `gzip -c > <output.gz>`, started with popen() in write mode.
+   The redirection to the file is done by the shell that popen() starts.
+   Check with `gzip -t` and `zcat | cmp`; a missing pclose() gives a file
+   that is cut short.
+
+With no argument the program prints the log to the standard output, which
+gives the plain text to compare with and shows that write_log() does not
+care where it writes.
+
+A missing pclose() does not give a short file on a fast machine: exit()
+flushes the stream and gzip finishes a moment later.  What can be shown
+every time is the size of the file before pclose() returns, so the given
+code has print_size(), and one check moves the call.
+
+A failing command ends the program with SIGPIPE (exit status 141) and no
+message.  That is left as it is, as a check; ignoring SIGPIPE is in
+FURTHER.md, since signals come only with the nohup bonus.

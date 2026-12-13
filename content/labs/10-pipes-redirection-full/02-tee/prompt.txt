@@ -1,0 +1,19 @@
+From dev/prompt-lab-10.txt:
+
+4. Implement the "tee" command.
+   Command line: `./tee <file>`.
+   Uses read() and write(), with all the bytes written (a write() may be
+   partial).
+   The use case to start from: `make 2>&1 | ./tee build.log`, to see the
+   output of a long command and keep it.
+   Check against `tee`, and check what happens to `./tee` in
+   `yes | ./tee log | head -1`.
+
+And, from the part on time: keep `tee` minimal: standard input to standard
+output and one file; appending (`-a`) and several files go in FURTHER.md.
+
+The task makes no pipe and no child.  It is here for the other side of the
+session: a program that is given its descriptors, and for two things that
+a file does not show, a read() that returns what there is and a writer that
+is ended by SIGPIPE.  write_all() is described in a comment and not framed,
+as in session 09.

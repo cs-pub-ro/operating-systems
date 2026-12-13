@@ -1,0 +1,24 @@
+From dev/prompt-lab-10.txt:
+
+8. Bonus: Implement a function that runs a command without a shell: it takes
+   the command as an argument array (no `sh -c`, as popen() does), and
+   returns a file descriptor that you can use for read or for write.
+   Use fork(), exec(), dup2(), etc. behind the scenes.
+   The caller has to wait for the command:
+   `int run_command(char *const argv[], const char *mode, pid_t *pid)`, with
+   a second function that closes the descriptor and waits, and returns the
+   exit status.
+   The mode is "r" or "w", not both: a pipe goes one way.
+   The check that shows why it matters: a file name with a space or a `;` in
+   it, given to this function and given to popen().
+   posix_spawn() goes in FURTHER.md.
+
+The second function is wait_command(fd, pid).  Three small programs are
+given around the two functions: lines_run.c and lines_popen.c count the
+lines of a file with `wc -l`, one through run_command() and one through
+popen(), so that the same file name can be given to both, and shout.c uses
+the "w" mode.  Both line counters print what wc sent back, which is how the
+output of the injected `echo` becomes visible.
+
+The skeleton has the two functions returning -1, with the parameters marked
+as unused, so that the three programs build before any TODO is done.

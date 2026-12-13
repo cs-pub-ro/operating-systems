@@ -13,7 +13,7 @@
 
 set -u
 
-readonly LAST_SESSION=9
+readonly LAST_SESSION=10
 
 # Terminal colours, but only when the output is a terminal: piping the report
 # into a file or a pager should not fill it with escape sequences.
@@ -295,6 +295,19 @@ check_session_09() {
 	check_command stty optional "needed by the password task"
 }
 
+check_session_10() {
+	heading "Session 10 -- Pipes and Redirection"
+	check_command strace
+	check_command bc
+	check_command gzip
+	check_command zcat
+	check_command df
+	check_command cmp
+	check_command tee
+	check_command ps
+	check_command pgrep
+}
+
 # The package that provides a tool, for the package manager this machine uses.
 # A tool with no entry is its own package, which is true of most of them.
 package_for() {
@@ -304,7 +317,7 @@ package_for() {
 	ar | nm | objdump | size | readelf)
 		echo binutils
 		;;
-	md5sum | nproc | od | stat | tac | tail | tr | stty)
+	md5sum | nproc | od | stat | tac | tail | tr | stty | df | tee)
 		echo coreutils
 		;;
 	cmp | diff)
@@ -317,7 +330,10 @@ package_for() {
 		*) echo xxd ;;
 		esac
 		;;
-	ps)
+	zcat)
+		echo gzip
+		;;
+	ps | pgrep)
 		case "$manager" in
 		apt-get | zypper) echo procps ;;
 		*) echo procps-ng ;;
@@ -419,6 +435,7 @@ main() {
 		check_session_07
 		check_session_08
 		check_session_09
+		check_session_10
 	else
 		check_common
 		"check_session_$(printf '%02d' "$session")"

@@ -1,0 +1,17 @@
+From dev/prompt-lab-10.txt:
+
+1. A demo that calls popen() to get the output of the "df" command.
+   Run `df -P`, read it line by line, and print the file system that is the
+   fullest.
+   Reading the lines is given; the TODOs are popen(), pclose() and the check
+   of the status that pclose() returns.
+   Show what happens for a command name that does not exist: popen()
+   succeeds, and only the status (127) says that something went wrong.
+
+The parsing is in usage.c, behind read_usage(FILE *), and is shared with the
+second demo.  The skeleton gives it the standard input, so that the program
+works as `df -P | ./df_popen` before any TODO is done: the same reader, with
+the pipe made by the shell and then by the program.
+
+The command is an optional argument, a line for the shell, which is how the
+misspelled command and a df that fails are shown without editing the source.

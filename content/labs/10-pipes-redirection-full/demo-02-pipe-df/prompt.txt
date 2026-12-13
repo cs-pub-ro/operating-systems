@@ -1,0 +1,22 @@
+From dev/prompt-lab-10.txt:
+
+2. Do a similar demo that uses pipe(), fork(), dup2(), exec() to get the
+   output of the command.
+   Same output as the first demo, without popen() and without a shell.
+   Compare the two with `strace -f`: popen() does the same calls, and runs
+   `sh -c`.
+
+Three TODOs: the pipe and the fork, the child, and the one close() in the
+parent.  The reading, through fdopen(), the waitpid() and the report are
+given, and are those of the first demo.
+
+The skeleton starts with fds[0] set to the standard input and no child, so
+it builds and runs as `df -P | ./df_pipe`.  The command is taken from the
+arguments, as an array for execvp(): `./df_pipe dff` shows a failed exec(),
+and `./df_pipe sleep 30 &` leaves a process whose /proc/<pid>/fd can be
+listed.
+
+The close() of TODO 3 is meant to be left out once, live: the hang is the
+lesson of lecture 10's "when an end closes", and exercise 04 depends on it.
+The lecture's demos in 05-redirect/ use a file and a two-command pipeline;
+this one is a command read by its parent.

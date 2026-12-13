@@ -1,0 +1,21 @@
+From dev/prompt-lab-10.txt:
+
+5. Implement the "&>" and redirect both standard output and standard error
+   of a command in a single file.
+   Command line: `./redirect <file> <command> [arguments]...`.
+   Have a simple program in C that prints both at standard error and
+   standard output: numbered lines, alternating between the two.
+   Use that as the target.
+   The program does fork(), then open(), dup2() twice and exec() in the
+   child, and waitpid() in the parent; its exit status is the exit status of
+   the command.
+   Checks: the order of the lines in the file against their order on the
+   terminal (the buffer of the C library); the file opened twice in the
+   place of one open() and two dup2() (two file pointers, lines overwritten).
+
+fork() and waitpid() are given in the skeleton, since the second demo left
+them to be written; here the TODOs are the body of the child and the exit
+status.  The lines of noisy have the same length on purpose, so that the
+file opened twice comes out as exactly the half that survived.
+
+The nohup bonus starts from this program.

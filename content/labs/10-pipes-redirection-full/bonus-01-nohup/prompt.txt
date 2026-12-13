@@ -1,0 +1,21 @@
+From dev/prompt-lab-10.txt:
+
+7. Bonus: Implement nohup: run a command and redirect by default to
+   nohup.out if the standard output descriptor points to a terminal.
+   Command line: `./nohup <command> [arguments]...`.
+   It starts from the solution of exercise 5, and says so: what is new is
+   isatty(), the file opened for appending, and SIGHUP ignored before
+   exec(), with no fork().
+   Signals were not used in the labs so far: give the background in a short
+   paragraph, and the one call that is needed.
+   Test it with `kill -HUP <pid>`, not by closing a terminal.
+
+Exercise 5 of the prompt is `03-redirect` in the directory.  The skeleton
+does not contain its solution, since both are in the same archive: it has
+the argument check and four TODOs, and the README tells students to start
+from their own redirect.c.
+
+The standard error is redirected to the standard output when it is a
+terminal, as the real nohup does; the standard input and the fallback to
+$HOME are in FURTHER.md.  test.sh makes a terminal with script(1) for the
+isatty() half, and skips it where that is not possible.
