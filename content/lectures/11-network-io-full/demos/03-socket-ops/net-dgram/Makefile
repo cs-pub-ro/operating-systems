@@ -1,25 +1,19 @@
+CC = gcc
 CPPFLAGS = -I../../utils
-CFLAGS = -Wall -Wextra -Wno-unused -Wno-unused-parameter -g
+CFLAGS = -Wall -Wextra -g
 
 .PHONY: all clean
 
 all: server client
 
-server: server.o sock_util.o
+server: server.o
 
-server.o: server.c ../../utils/utils.h ../../utils/sock/sock_util.h
-	$(CC) $(CPPFLAGS) $(CFLAGS) -c -o $@ $<
+server.o: server.c ../../utils/utils.h
 
-client: client.o sock_util.o
+client: client.o
 
-client.o: client.c ../../utils/utils.h ../../utils/sock/sock_util.h
-	$(CC) $(CPPFLAGS) $(CFLAGS) -c -o $@ $<
-
-sock_util.o: ../../utils/sock/sock_util.c ../../utils/sock/sock_util.h
-	$(CC) $(CPPFLAGS) $(CFLAGS) -c -o $@ $<
+client.o: client.c ../../utils/utils.h
 
 clean:
 	-rm -f *~
-	-rm -f server.o server
-	-rm -f client.o client
-	-rm -f sock_util.o
+	-rm -f server.o client.o server client

@@ -1,0 +1,590 @@
+---
+title: "Network I/O"
+subtitle: "Operating Systems, Lecture 11"
+format:
+  revealjs:
+    theme: default
+    slide-number: c/t
+    code-line-numbers: false
+    slide-level: 2
+    incremental: false
+    width: 1280
+    height: 720
+    embed-resources: true
+    link-external-newwindow: true
+  beamer:
+    aspectratio: 169
+    slide-level: 2
+---
+
+# 00. Pitch
+
+## A program that is mostly sockets
+
+The main process of a chat application, 147 descriptors:
+
+```text
+$ lsof -p 90679 -a -d 0-9999 | awk 'NR > 1 { print $5 }' | sort | uniq -c | sort -rn
+     79 REG
+     27 unix
+     22 a_inode
+     15 FIFO
+      3 netlink
+      1 CHR
+```
+
+And one of its helper processes:
+
+```text
+$ lsof -p 90818 -a -i
+COMMAND   PID    USER  FD   TYPE  DEVICE SIZE/OFF NODE NAME
+Discord 90818 student 27u  IPv4 2021645      0t0  TCP laptop:39160->server:https (ESTABLISHED)
+```
+
+::: {.notes}
+Thirty sockets: 27 to processes on this machine, 3 to the kernel. The connection to the Internet is one socket, in a helper. Pipes were last week; the unix and IPv4 lines are today.
+:::
+
+## One server, three clients
+
+```text
+$ ./server
+[server] PID 456458, listening on port 4242 with descriptor 3
+[server] accept(3) = 4: client 1, from 127.0.0.1:45382
+[server] accept(3) = 5: client 2, from 127.0.0.1:45390
+[server] accept(3) = 6: client 3, from 127.0.0.1:45396
+```
+
+```text
+$ nc localhost 4242
+hello, client 2; the server holds you as descriptor 5
+```
+
+One process, one port, one call to `socket()`.
+Three conversations, open at the same time.
+
+::: {.notes}
+Three terminals with nc. All three connected to the same address. How does the server keep them apart?
+:::
+
+## The table of the server
+
+```text
+$ lsof -p 456458 -a -d 0-1023
+COMMAND    PID    USER FD   TYPE  DEVICE SIZE/OFF NODE NAME
+server  456458 student 0u   CHR  136,1      0t0    4 /dev/pts/1
+server  456458 student 1u   CHR  136,1      0t0    4 /dev/pts/1
+server  456458 student 2u   CHR  136,1      0t0    4 /dev/pts/1
+server  456458 student 3u  IPv4 2060845      0t0  TCP *:4242 (LISTEN)
+server  456458 student 4u  IPv4 2060846      0t0  TCP localhost:4242->localhost:45382 (ESTABLISHED)
+server  456458 student 5u  IPv4 2100340      0t0  TCP localhost:4242->localhost:45390 (ESTABLISHED)
+server  456458 student 6u  IPv4 2100341      0t0  TCP localhost:4242->localhost:45396 (ESTABLISHED)
+```
+
+Four sockets for three clients.
+Where did 4, 5 and 6 come from, and what is 3 for?
+
+::: {.notes}
+Do not answer. The answer is the end of part 03, before the break.
+:::
+
+## One port, three clients, four sockets
+
+![](../media/00-pitch/one-port.svg){fig-align="center" width="92%"}
+
+## The story
+
+![](../media/00-pitch/storyline.svg){fig-align="center" width="78%"}
+
+# 01. Reminder: pipes and sockets
+
+## What a pipe does not do
+
+From lecture 10: an inter-process channel is a buffer in the kernel, with an endpoint in the table of each process, and the kernel does the waiting.
+
+A pipe is the simplest one, with three limits:
+
+* **one buffer**: data goes one way, and a request and a reply take two pipes;
+* **no name**: the other process gets its end by inheritance, so the two are related;
+* **one kernel**: nothing reaches another machine.
+
+A socket has none of the three.
+
+## A pipe, and a pair of sockets
+
+![](../media/01-reminder/pipes-vs-sockets.svg){fig-align="center" width="92%"}
+
+::: {.notes}
+Four buffers. What one sends goes from its send buffer to the other's receive buffer, and the same the other way, at the same time. One descriptor in each process.
+:::
+
+## A socket is a descriptor
+
+![](../media/01-reminder/socket-structure.svg){fig-align="center" width="92%"}
+
+::: {.notes}
+socket() returns the lowest free entry, the rule of lecture 09. The structure holds the kind, the two addresses and the two buffers.
+:::
+
+## Five sockets, five entries
+
+```text
+$ ./socket-fds
+1. every call that creates a socket returns a descriptor
+   socket(AF_UNIX, SOCK_STREAM) = 3
+   socket(AF_INET, SOCK_STREAM) = 4
+   socket(AF_INET, SOCK_DGRAM)  = 5
+   socketpair(AF_UNIX, SOCK_STREAM) = 6 and 7
+2. every socket has two buffers
+   descriptor 3: send buffer 212992 bytes, receive buffer 212992 bytes
+   descriptor 4: send buffer 16384 bytes, receive buffer 131072 bytes
+4. one pair of sockets carries data both ways
+   send(6) then recv(7) = 5: ping
+   send(7) then recv(6) = 5: pong
+```
+
+`read()`, `write()`, `fork()`, `dup2()` and `close()` work on a socket as on any descriptor.
+
+::: {.notes}
+In /proc each shows as socket:[N]. With pipe() the second message would have needed a second pipe.
+:::
+
+## Finding the other end
+
+| Channel | The other process attaches | Identified by | Who can attach |
+| --- | --- | --- | --- |
+| pipe | by being created with the descriptors | nothing: inherited | a child, or a sibling |
+| FIFO | with `open()` | a path | any process on the machine |
+| Unix socket | with `connect()` | a path | any process on the machine |
+| network socket | with `connect()` | IP addresses and ports | any process, on any machine |
+
+One process gives its socket an address and waits there: the **server**.
+The other connects to that address: the **client**.
+
+# 02. Types of sockets
+
+## Unix sockets
+
+Two processes on the same machine; the address is a **path**.
+
+```c
+struct sockaddr_un address;
+
+address.sun_family = AF_UNIX;
+strcpy(address.sun_path, "/run/app.sock");
+```
+
+```text
+$ ls -l socket_channel
+srwxrwxr-x 1 student student 0 Dec 13 17:51 socket_channel
+```
+
+* The entry is where a client finds the server; it holds no data.
+* File permissions decide who may connect.
+* The kernel copies the bytes from one socket to the other, in memory.
+
+::: {.notes}
+The display server, the Docker daemon, a database on the same host. The 27 unix entries of the pitch.
+:::
+
+## Network sockets
+
+Two processes on any two machines; the address is an **IP address** and a **port**.
+
+```c
+struct sockaddr_in address;
+
+address.sin_family = AF_INET;
+address.sin_port = htons(4242);
+inet_pton(AF_INET, "10.0.0.7", &address.sin_addr);
+```
+
+* The IP address names a machine, the port names one socket on it.
+* A connection is identified by four values: address and port at each end.
+* `127.0.0.1`, `localhost`: this machine, the **loopback** address.
+
+::: {.notes}
+The three connections of the pitch share 127.0.0.1:4242 and differ in the client's port. That is half of the answer.
+:::
+
+## The same calls, a longer road
+
+![](../media/02-socket-types/local-vs-network.svg){fig-align="center" width="94%"}
+
+## Measured
+
+```text
+$ ./ping-pong unix
+unix socket: 200000 round trips in 0.57 s, 2.9 microseconds each
+$ ./ping-pong tcp
+tcp  socket: 200000 round trips in 1.01 s, 5.1 microseconds each
+$ ping -c 3 1.1.1.1
+rtt min/avg/max/mdev = 4.091/4.668/5.339/0.513 ms
+```
+
+| | Unix socket | Network socket |
+| --- | --- | --- |
+| address | a path | an IP address and a port |
+| reaches | this machine | any machine |
+| the data travels | by a copy in memory | through the networking stack |
+| a round trip | 2.9 microseconds | 5.1 on loopback, about 5 ms to the Internet |
+
+::: {.notes}
+Same machine, same program, one address changed. On loopback the packets skip the card and still go through the stack.
+:::
+
+# 03. Socket operations
+
+## Server and client
+
+![](../media/03-socket-ops/client-server.svg){fig-align="center" width="90%"}
+
+::: {.notes}
+A web server on 443, SSH on 22, a database on a port or a Unix socket. One server, many clients, and they come and go.
+:::
+
+## The calls of a connection
+
+![](../media/03-socket-ops/sequence.svg){fig-align="center" width="78%"}
+
+## The calls, in words
+
+The server:
+
+1. `socket()` creates a socket.
+1. `bind()` gives it an address.
+1. `listen()` makes it a **listening socket**: it accepts connections and carries no data.
+1. `accept()` waits for a client and returns a **new socket**, connected to that client.
+
+The client:
+
+1. `socket()` creates a socket.
+1. `connect()` connects it to the address of the server.
+
+Then both `send()` and `recv()`. After a `close()`, the other side's `recv()` returns 0.
+
+::: {.notes}
+The client does not bind: nobody needs to find it, and the kernel picks a port.
+:::
+
+## A request and a reply, through a Unix socket
+
+```text
+$ ./server
+[server] socket(AF_UNIX, SOCK_STREAM) = 3
+[server] bind(3, "socket_channel") done
+[server] listen(3) done
+[server] accept(3) ...
+[server] accept(3) = 4
+[server] recv(4) = 7: gogogo
+[server] send(4) = 7: GOGOGO
+[server] accept(3) ...
+```
+
+```text
+$ ./client
+[client] socket(AF_UNIX, SOCK_STREAM) = 3
+[client] connect(3, "socket_channel") done
+[client] send(3) = 7: gogogo
+[client] recv(3) = 7: GOGOGO
+```
+
+::: {.notes}
+The client sends and receives on 3. The server never uses 3 for data: accept(3) = 4. With no server: connection refused, at once.
+:::
+
+## The same, with a port
+
+```text
+$ ./server
+[server] socket(AF_INET, SOCK_STREAM) = 3
+[server] bind(3, 0.0.0.0:4242) done
+[server] listen(3) done
+[server] accept(3) ...
+[server] accept(3) = 4: a client at 127.0.0.1:41970
+[server] recv(4) = 7: gogogo
+[server] send(4) = 7: GOGOGO
+```
+
+```text
+$ ./client
+[client] socket(AF_INET, SOCK_STREAM) = 3
+[client] connect(3, 127.0.0.1:4242) done, from 127.0.0.1:41970
+[client] send(3) = 7: gogogo
+[client] recv(3) = 7: GOGOGO
+```
+
+The same six calls. The address is a port, and the protocol is **TCP**.
+
+::: {.notes}
+The kernel chose 41970 for the client. accept() told the server. ./client 10.0.0.7 reaches another machine with no other change.
+:::
+
+## One socket for each client
+
+```text
+$ ss -tn 'sport = :4242'
+State Recv-Q Send-Q Local Address:Port  Peer Address:Port
+ESTAB 0      0          127.0.0.1:4242     127.0.0.1:45382
+ESTAB 0      0          127.0.0.1:4242     127.0.0.1:45396
+ESTAB 0      0          127.0.0.1:4242     127.0.0.1:45390
+$ ss -ltn 'sport = :4242'
+State  Recv-Q Send-Q Local Address:Port Peer Address:Port
+LISTEN 0      16           0.0.0.0:4242      0.0.0.0:*
+```
+
+* Descriptor 3 of the pitch: the listening socket, with a local address only.
+* Descriptors 4, 5, 6: one connection socket for each `accept()`.
+
+**N clients, N + 1 sockets.**
+
+::: {.notes}
+The pitch, answered. Put its lsof listing back up. The break goes here.
+:::
+
+## A connection for each client, or one socket for all
+
+![](../media/03-socket-ops/stream-vs-datagram.svg){fig-align="center" width="94%"}
+
+## Datagrams: no connection
+
+```text
+$ ./server
+[server] socket(AF_INET, SOCK_DGRAM) = 3
+[server] bind(3, 0.0.0.0:4242) done
+[server] recvfrom(3) = 7: gogogo, from 127.0.0.1:47178
+[server] sendto(3) = 7: GOGOGO, to 127.0.0.1:47178
+[server] recvfrom(3) = 7: gogogo, from 127.0.0.1:40912
+[server] sendto(3) = 7: GOGOGO, to 127.0.0.1:40912
+```
+
+With the server stopped:
+
+```text
+$ ./client
+[client] socket(AF_INET, SOCK_DGRAM) = 3
+[client] sendto(3, 127.0.0.1:4242) = 7: gogogo
+[client] recvfrom(3) = -1: Resource temporarily unavailable
+```
+
+::: {.notes}
+Two calls in the server, one socket for both clients. sendto() returned 7 with nobody there; the client gave up after its two seconds.
+:::
+
+## Stream and datagram
+
+| | Stream socket | Datagram socket |
+| --- | --- | --- |
+| type, protocol | `SOCK_STREAM`, TCP | `SOCK_DGRAM`, UDP |
+| server calls | `socket`, `bind`, `listen`, `accept` | `socket`, `bind` |
+| client calls | `socket`, `connect` | `socket` |
+| sockets in a server with N clients | N + 1 | 1 |
+| what arrives | bytes, in order, none lost | whole messages; some may be lost or out of order |
+| no server at the address | `connect()` fails | nothing says so |
+| used by | the web, SSH, mail, databases | DNS, video calls, games |
+
+# 04. Socket buffers
+
+## What `send()` and `recv()` do
+
+![](../media/04-socket-buffers/send-recv.svg){fig-align="center" width="88%"}
+
+::: {.notes}
+A copy in, a move by the kernel, a copy out. send() returns when the bytes are in the buffer, not when they were received. The ring buffer of lecture 10, twice in each direction.
+:::
+
+## A sender that nobody listens to
+
+```text
+$ ./server
+[server] accept(3) = 4; not receiving anything yet
+[server] press ENTER to start receiving ...
+```
+
+```text
+$ ./client
+[client] PID 456575, connected; sending 1048576 bytes, 1024 at a time
+[client] 95232 bytes sent
+```
+
+```text
+$ ps -o pid,stat,wchan:22,cmd -p 456575
+    PID STAT WCHAN                  CMD
+ 456575 S    sock_wait_for_wmem     ./client
+```
+
+After ENTER:
+
+```text
+[client] 1048576 bytes sent
+[client] done; the longest send() took 2.70 s
+```
+
+::: {.notes}
+93 calls returned at once. The 94th sleeps, in the blocked state of lecture 07, until the server receives. Nobody wrote that into either program.
+:::
+
+## Full buffers
+
+![](../media/04-socket-buffers/full-buffers.svg){fig-align="center" width="92%"}
+
+## What `recv()` returns
+
+```text
+$ ./boundaries
+1. a stream socket (SOCK_STREAM)
+   send("one") = 3
+   send("two") = 3
+   send("three") = 5
+   recv(up to 4 bytes) = 4: "onet"
+   recv(up to 32 bytes) = 7: "wothree"
+   recv(up to 32 bytes) = 0: ""
+2. a datagram socket (SOCK_DGRAM)
+   recv(up to 32 bytes) = 3: "one"
+   recv(up to 32 bytes) = 3: "two"
+   recv(up to 4 bytes) = 4: "thre"
+```
+
+A stream keeps the order of the bytes, not the borders between messages.
+
+::: {.notes}
+Ask for the first recv() before running. Mark where a message ends, and receive in a loop. 0 means the other end closed. A datagram that does not fit loses its tail.
+:::
+
+## The two calls
+
+| | `send()` | `recv()` |
+| --- | --- | --- |
+| returns a positive number | bytes copied in; can be fewer than asked | bytes copied out; what was there, up to what was asked |
+| waits | when the send buffer is full | when the receive buffer is empty |
+| the other end has closed | `EPIPE`, and `SIGPIPE` | returns 0, once the buffer is empty |
+| returns -1 | on an error | on an error |
+
+A `read()` from a file waits for the disk, and that wait ends.
+A `recv()` waits for another process, for as long as that process takes.
+
+# 05. Multiple clients
+
+## One at a time
+
+```c
+while (1) {
+	fd = accept(listen_fd, NULL, NULL);
+	handle_connection(fd);
+}
+```
+
+While `handle_connection()` runs, nobody calls `accept()`.
+
+```text
+$ ./server serial
+$ ./clients
+20 clients, one message each: all answered after 2.01 s
+the client that waited longest waited 2.00 s
+```
+
+Each message takes the server 100 ms.
+
+::: {.notes}
+Two nc clients first: the second is connected, its line is in a buffer, and nobody has accepted it. The kernel queues connections; listen()'s second argument is the length of the queue.
+:::
+
+## A flow of execution for each client
+
+```c
+while (1) {
+	fd = accept(listen_fd, NULL, NULL);
+	pthread_create(&thread, NULL, connection_thread, (void *)(intptr_t)fd);
+}
+```
+
+```text
+$ ./server threads
+[thread 1] serving descriptor 4
+[thread 2] serving descriptor 5
+[thread 3] serving descriptor 6
+$ ./clients
+20 clients, one message each: all answered after 0.10 s
+```
+
+With `fork()` in place of `pthread_create()`: the same times, isolated processes.
+
+The clients decide how many threads the server has.
+
+::: {.notes}
+Lecture 06: threads share memory and need locks, processes are isolated and cost more. Dan Kegel, 1999, the C10k problem: ten thousand clients.
+:::
+
+## A pool of workers
+
+```c
+/* The main thread. */
+while (1) {
+	fd = accept(listen_fd, NULL, NULL);
+	queue_put(fd);
+}
+
+/* Each worker. */
+while (1)
+	handle_connection(queue_get());
+```
+
+```text
+$ ./server pool
+[server] 4 workers wait for connections
+[worker 1] serving descriptor 4
+[worker 4] serving descriptor 7
+$ ./clients
+20 clients, one message each: all answered after 0.50 s
+```
+
+::: {.notes}
+The queue is the ring buffer of lecture 10 with descriptors in it, and the mutex and condition variables of lab 08. Four at a time: five rounds of 100 ms.
+:::
+
+## Three ways to serve many clients
+
+![](../media/05-multiple-clients/serving.svg){fig-align="center" width="90%"}
+
+## Measured
+
+| `./server` | 20 clients | 100 clients | Flows of execution |
+| --- | ---: | ---: | --- |
+| `serial` | 2.01 s | 10.03 s | 1 |
+| `processes` | 0.10 s | 0.12 s | one process for each connection |
+| `threads` | 0.10 s | 0.12 s | one thread for each connection |
+| `pool` | 0.50 s | 2.51 s | 4 threads, always |
+
+The pool is slower here, and it has a limit: four threads under any load.
+
+Past that: one thread that asks the kernel which sockets have data, with `poll()` or `epoll`.
+Event-driven I/O, outside this lecture.
+
+# 06. Conclusion
+
+## What to keep
+
+* A **socket** is a descriptor that leads to an address at each end and **two buffers**.
+* A pair of sockets carries data **both ways**, between any two processes, on one machine or two.
+* **Unix socket**: a path, one machine. **Network socket**: an IP address and a port, through the networking stack.
+* **Server**: `socket()`, `bind()`, `listen()`, `accept()`. **Client**: `socket()`, `connect()`.
+* **Stream**: `accept()` returns a new socket for each client, N + 1 sockets. **Datagram**: one socket, no connection, no promise.
+* `send()` waits when the buffer is full, `recv()` when it is empty; `recv()` returns 0 when the other end has closed.
+* A stream has **no message borders**.
+* Many clients at once take **many flows of execution**: one for each connection, or a pool.
+
+## {background-color="#f7f7f7"}
+
+::: {style="font-size: 1.2em; text-align: center; margin-top: 1.2em;"}
+**A socket is a descriptor with an address at each end and two buffers.**
+
+A server waits at an address and gets a new socket for each client.
+
+`send()` and `recv()` wait on the buffers.
+
+Serving many clients at once takes many flows of execution.
+:::
+
+::: {.notes}
+The lsof listing of the pitch, one last time. Next: lab 11, and applications built out of processes that talk this way.
+:::

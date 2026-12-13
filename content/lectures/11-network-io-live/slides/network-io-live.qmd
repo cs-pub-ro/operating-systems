@@ -1,0 +1,130 @@
+---
+title: "Network I/O"
+subtitle: "Operating Systems, Lecture 11"
+format:
+  revealjs:
+    theme: default
+    slide-number: c/t
+    code-line-numbers: false
+    slide-level: 2
+    width: 1280
+    height: 720
+    embed-resources: true
+    link-external-newwindow: true
+  beamer:
+    aspectratio: 169
+    slide-level: 2
+---
+
+## One server, three clients {background-color="#f7f7f7"}
+
+```text
+$ lsof -p 456458 -a -d 0-1023
+COMMAND    PID    USER FD   TYPE  DEVICE SIZE/OFF NODE NAME
+server  456458 student 0u   CHR  136,1      0t0    4 /dev/pts/1
+server  456458 student 1u   CHR  136,1      0t0    4 /dev/pts/1
+server  456458 student 2u   CHR  136,1      0t0    4 /dev/pts/1
+server  456458 student 3u  IPv4 2060845      0t0  TCP *:4242 (LISTEN)
+server  456458 student 4u  IPv4 2060846      0t0  TCP localhost:4242->localhost:45382 (ESTABLISHED)
+server  456458 student 5u  IPv4 2100340      0t0  TCP localhost:4242->localhost:45390 (ESTABLISHED)
+server  456458 student 6u  IPv4 2100341      0t0  TCP localhost:4242->localhost:45396 (ESTABLISHED)
+```
+
+One process, one port, one call to `socket()`.
+Four sockets. Where did 4, 5 and 6 come from, and what is 3 for?
+
+::: {.notes}
+The count by type on a chat client first. Then ./server and nc localhost 4242 in three terminals, then this listing. Do not answer; it comes back before the break.
+:::
+
+## One port, three clients, four sockets
+
+![](../media/00-pitch/one-port.svg){fig-align="center" width="92%"}
+
+## The story
+
+![](../media/00-pitch/storyline.svg){fig-align="center" width="78%"}
+
+## A pipe, and a pair of sockets
+
+![](../media/01-reminder/pipes-vs-sockets.svg){fig-align="center" width="92%"}
+
+::: {.notes}
+Three limits of a pipe: one way, no name, one machine. Four buffers, and one descriptor in each process.
+:::
+
+## A socket is a descriptor
+
+![](../media/01-reminder/socket-structure.svg){fig-align="center" width="92%"}
+
+::: {.notes}
+./socket-fds: descriptors 3 to 7, two buffer sizes each, socket:[N] in /proc, ping and pong over one pair.
+:::
+
+## Local and network
+
+![](../media/02-socket-types/local-vs-network.svg){fig-align="center" width="94%"}
+
+::: {.notes}
+Ask which is faster and by how much. ./ping-pong unix, ./ping-pong tcp, then ping -c 3 to a public host: microseconds against milliseconds.
+:::
+
+## Server and client
+
+![](../media/03-socket-ops/client-server.svg){fig-align="center" width="90%"}
+
+## The calls of a connection
+
+![](../media/03-socket-ops/sequence.svg){fig-align="center" width="78%"}
+
+::: {.notes}
+unix: ./server, ls -l socket_channel, ./client twice. Underline accept(3) = 4. Then net-stream: the same calls, with a port. Then the lsof listing of the pitch again: N clients, N + 1 sockets. The break goes here.
+:::
+
+## A connection for each client, or one socket for all
+
+![](../media/03-socket-ops/stream-vs-datagram.svg){fig-align="center" width="94%"}
+
+::: {.notes}
+net-dgram: ./server, ./client twice, descriptor 3 both times. Stop the server, ./client again: sendto() = 7, and two seconds.
+:::
+
+## What `send()` and `recv()` do
+
+![](../media/04-socket-buffers/send-recv.svg){fig-align="center" width="88%"}
+
+::: {.notes}
+send() returns when the bytes are in the buffer. The ring buffer of last week, twice in each direction.
+:::
+
+## A sender that nobody listens to
+
+![](../media/04-socket-buffers/full-buffers.svg){fig-align="center" width="92%"}
+
+::: {.notes}
+send-until-full in three terminals: ./server, ./client, ps with wchan, then ENTER. Then ./boundaries: ask for the first recv() before running.
+:::
+
+## Three ways to serve many clients
+
+![](../media/05-multiple-clients/serving.svg){fig-align="center" width="90%"}
+
+::: {.notes}
+./server serial with two nc clients. Then ./clients against serial, threads and pool; ask for the pool's time first. One sentence on poll() and epoll.
+:::
+
+## {background-color="#f7f7f7"}
+
+::: {style="font-size: 1.2em; text-align: center; margin-top: 1.2em;"}
+**A socket is a descriptor with an address at each end and two buffers.**
+
+A server waits at an address and gets a new socket for each client.
+
+`send()` and `recv()` wait on the buffers.
+
+Serving many clients at once takes many flows of execution.
+:::
+
+::: {.notes}
+The lsof listing of the pitch, one last time. Next: lab 11, and applications built out of processes that talk this way.
+:::

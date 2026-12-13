@@ -1,54 +1,69 @@
-/* SPDX-License-Identifier: BSD-3-Clause */
+// SPDX-License-Identifier: BSD-3-Clause
 
+/*
+ * The client of a request and a reply through a stream network socket (TCP).
+ *
+ * It connects to a server by IP address and port, 127.0.0.1 unless another
+ * address is given, and prints the address the kernel chose for its own end
+ * of the connection.
+ *
+ *     ./client [server-ip-address]
+ */
+
+#include <arpa/inet.h>
+#include <netinet/in.h>
 #include <stdio.h>
 #include <string.h>
-#include <stdlib.h>
-#include <unistd.h>
-#include <fcntl.h>
-#include <sys/stat.h>
 #include <sys/socket.h>
-#include <netinet/in.h>
+#include <unistd.h>
 
 #include "utils.h"
-#include "sock/sock_util.h"
 
-unsigned short remote_port = 4242;
+#define PORT		4242
 
-static void send_receive(int fd)
+int main(int argc, char *argv[])
 {
-	static char buffer[BUFSIZ];
-	int rc;
-
-	strcpy(buffer, "gogogo");
-	printf("Sending message \"%s\"\n", buffer);
-
-	/* Send message to server via socket. */
-	rc = send(fd, buffer, BUFSIZ, 0);
-	DIE(rc < 0, "send");
-
-	/* Read message back from server via socket. */
-	rc = recv(fd, buffer, BUFSIZ, 0);
-	DIE(rc < 0, "recv");
-
-	printf("Received message \"%s\"\n", buffer);
-}
-
-int main(void)
-{
-	int rc;
+	const char *server_ip = argc > 1 ? argv[1] : "127.0.0.1";
+	struct sockaddr_in address;
+	struct sockaddr_in local;
+	socklen_t local_length;
+	char buffer[256] = "gogogo";
+	ssize_t n;
 	int fd;
-	int sockfd;
+	int rc;
 
-	/* Create socket. */
-	fd = socket(PF_INET, SOCK_STREAM, 0);
+	fd = socket(AF_INET, SOCK_STREAM, 0);
 	DIE(fd < 0, "socket");
+	printf("[client] socket(AF_INET, SOCK_STREAM) = %d\n", fd);
 
-	sockfd = tcp_connect_to_server("localhost", remote_port);
-	DIE(sockfd < 0, "tcp_connect_to_server");
+	memset(&address, 0, sizeof(address));
+	address.sin_family = AF_INET;
+	address.sin_port = htons(PORT);
+	rc = inet_pton(AF_INET, server_ip, &address.sin_addr);
+	if (rc != 1) {
+		fprintf(stderr, "%s is not an IPv4 address\n", server_ip);
+		return 1;
+	}
 
-	send_receive(sockfd);
+	rc = connect(fd, (struct sockaddr *)&address, sizeof(address));
+	DIE(rc < 0, "connect");
 
-	close(sockfd);
+	/* The client did not call bind(): the kernel picked a free port. */
+	local_length = sizeof(local);
+	rc = getsockname(fd, (struct sockaddr *)&local, &local_length);
+	DIE(rc < 0, "getsockname");
+	printf("[client] connect(%d, %s:%d) done, from %s:%d\n", fd, server_ip,
+	       PORT, inet_ntoa(local.sin_addr), ntohs(local.sin_port));
+
+	n = send(fd, buffer, strlen(buffer) + 1, 0);
+	DIE(n < 0, "send");
+	printf("[client] send(%d) = %zd: %s\n", fd, n, buffer);
+
+	n = recv(fd, buffer, sizeof(buffer), 0);
+	DIE(n < 0, "recv");
+	printf("[client] recv(%d) = %zd: %s\n", fd, n, buffer);
+
+	close(fd);
 
 	return 0;
 }
