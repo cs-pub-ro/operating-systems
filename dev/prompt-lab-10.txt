@@ -1,0 +1,105 @@
+We are preparing contents for a class on Operating Systems, part of a 4-years bachelor study program in a technical university.
+The class is part of the 2nd year, 1s semester.
+
+We are preparing the materials for lab-10: Pipes and Redirection.
+The materials will be of two types:
+- Materials to be used / delivered live, under `content/labs/10-pipes-redirection-live/`
+- Materials to be used before and after lab, with full information, details and explanations, under `content/labs/10-pipes-redirection-full/`
+
+The live / full split follows the similar split used for the lectures (the conceptual part of the class), as in `content/lectures/10-ipc-live/` and `content/lectures/10-ipc-full/`.
+
+Your task is to generate the contents for the lab-10 session, both the live and the full part:
+
+- `content/labs/10-pipes-redirection-live/`: Skeleton code and minimal instructions for the live lab session. It should contain guiding comments and goals.
+- `content/labs/10-pipes-redirection-full/`: Fully solved code, in-depth explanations of every task, step-by-step guides, and scripts/testing infrastructure to validate the exercises.
+
+Use lab-09 (`content/labs/09-io-interface-live/` and `content/labs/09-io-interface-full/`) as the model: the same files per task, the same numbered task names (`demo-01-...`, `01-...`, `bonus-01-...`) and titles, a `test.sh` run by `make test` for every reference solution.
+Write the live text (`README.md`, `FURTHER.md`, TODO comments) in the style lab-09's live half has now: plain, direct, second person, short sentences.
+Unlike lab-09, the skeletons are not nearly empty: because of the time limit below, each skeleton gives the parts that are not about pipes and redirection, as said for each task.
+
+Similar to other labs, it consists of:
+- demo exercises: to be built, run together with the teaching assistant
+- exercises: to be solved individually (or in teams)
+- bonus exercises: additional exercises for those who work faster
+
+Lab exercises are typical coding exercises (i.e. NOT challenges), with students following a statement, having access to a code skeleton and filling code areas marked with TODO comments to complete the corresponding task (or tasks).
+
+By the end of the session a student should be able to:
+- Run a command from a C program and read its output or write its input, with popen() and pclose(), and tell whether the command failed.
+- Do the same without popen(): pipe(), fork(), dup2(), exec(), and closing every pipe end that is not used.
+- Redirect the standard output and the standard error of a command to a file, and say why one open file with two descriptors is not the same as the file opened twice.
+- Hold a conversation with another program through two pipes, and say where it can block.
+- Find out what a process has open by looking at `/proc/<pid>/fd`.
+- Say what going through a shell (`sh -c`) adds to running a command, and what it costs.
+
+The line that goes through all the tasks: a program reads and writes descriptors 0, 1 and 2 without knowing what is behind them; whoever sets up the descriptors before exec() decides.
+
+The tasks are practical and realistic.
+Each one is a thing that real programs do: capture the output of a tool, compress what they write, keep a log of a command, drive a helper process.
+Each README starts from that use, in one or two sentences, not from the system call.
+
+The demos and the core exercises together have to fit in 80-90 minutes.
+To make that possible:
+- Keep the demos short: the first one is mostly given, and the second one has two or three TODOs rather than being written from nothing.
+- Give more of the skeleton in the bidirectional `bc` exercise: the array of formulas, the parsing of the results and the comparison are provided, so that students write only the two pipes, the fork() / dup2() / exec() part and the closing of the pipe ends.
+- Keep `tee` minimal: standard input to standard output and one file; appending (`-a`) and several files go in `FURTHER.md`.
+- Five of the tasks create a child with its descriptors rewired. Do not have students write the same fork() / dup2() / close() sequence five times: vary what the skeleton gives and what it leaves, so that each task has its own thing to learn.
+Student-facing files carry no time estimates.
+Put an estimate for every task, and what to cut for a slow group, in the session `INSTRUCTOR.md`.
+
+Things that come back in several tasks, as items under "Check Your Work":
+- Look at the descriptors of a running process with `ls -l /proc/<pid>/fd`, and at the calls with `strace -f`.
+- What happens when exec() fails in the child: the child must end, with status 127, and must not go on running the code of the parent.
+- What happens when a pipe end is left open: have students leave one open, once, and see the program wait for ever.
+
+Do not do the following:
+- Do not implement a pipeline between two commands (`a | b`), in a shell or outside one: it is the core of the minishell assignment (`content/assignments/minishell/`).
+- Do not copy the demos of lecture 10 (`content/lectures/10-ipc-full/demos/05-redirect/`): the second demo here is close to them, so refer to the lecture and use another command and another shape.
+
+Besides the two lab directories:
+- Add `check_session_10()` to `scripts/check-prerequisites.sh`, with `bc`, `gzip`, `df`, `strace` and the other tools the tasks use.
+- Add `bc` to the student VM (`vms/`), if it is not installed there.
+- Update the "State of the content" section of `CLAUDE.md`.
+
+Create the following exercises:
+
+1. A demo that calls popen() to get the output of the "df" command.
+   Run `df -P`, read it line by line, and print the file system that is the fullest.
+   Reading the lines is given; the TODOs are popen(), pclose() and the check of the status that pclose() returns.
+   Show what happens for a command name that does not exist: popen() succeeds, and only the status (127) says that something went wrong.
+2. Do a similar demo that uses pipe(), fork(), dup2(), exec() to get the output of the command.
+   Same output as the first demo, without popen() and without a shell.
+   Compare the two with `strace -f`: popen() does the same calls, and runs `sh -c`.
+3. An exercise with popen() to send input to a "gzip -c" command, with the compressed output stored in a file.
+   Command line: `./compress <output.gz>`.
+   The program generates its own data (a given function that prints a few hundred thousand lines of a log); the data goes to `gzip -c > <output.gz>`, started with popen() in write mode.
+   The redirection to the file is done by the shell that popen() starts.
+   Check with `gzip -t` and `zcat | cmp`; a missing pclose() gives a file that is cut short.
+4. Implement the "tee" command.
+   Command line: `./tee <file>`.
+   Uses read() and write(), with all the bytes written (a write() may be partial).
+   The use case to start from: `make 2>&1 | ./tee build.log`, to see the output of a long command and keep it.
+   Check against `tee`, and check what happens to `./tee` in `yes | ./tee log | head -1`.
+5. Implement the "&>" and redirect both standard output and standard error of a command in a single file.
+   Command line: `./redirect <file> <command> [arguments]...`.
+   Have a simple program in C that prints both at standard error and standard output: numbered lines, alternating between the two.
+   Use that as the target.
+   The program does fork(), then open(), dup2() twice and exec() in the child, and waitpid() in the parent; its exit status is the exit status of the command.
+   Checks: the order of the lines in the file against their order on the terminal (the buffer of the C library); the file opened twice in the place of one open() and two dup2() (two file pointers, lines overwritten).
+6. An exercise with a bidirectional transfer where you send input and receive output to / from a bc command.
+   Have an array of formulas, that "bc" can calculate, and receive output and print the formula that gives the largest result.
+   One formula is sent, then its result is read, then the next formula is sent (`bc` answers each line as soon as it gets it, also through a pipe).
+   The parent uses fdopen() on its two pipe ends, then fprintf(), fflush() and fgets(); a missing fflush() makes the program wait for ever, and that is one of the checks.
+   All the formulas in the array are valid and have short results: for a formula with an error `bc` prints on the standard error and nothing on the standard output.
+   Sending all the formulas first and reading all the results afterwards, and the size of a pipe (64 KiB) that makes it block, go in `FURTHER.md`.
+7. Bonus: Implement nohup: run a command and redirect by default to nohup.out if the standard output descriptor points to a terminal.
+   Command line: `./nohup <command> [arguments]...`.
+   It starts from the solution of exercise 5, and says so: what is new is isatty(), the file opened for appending, and SIGHUP ignored before exec(), with no fork().
+   Signals were not used in the labs so far: give the background in a short paragraph, and the one call that is needed.
+   Test it with `kill -HUP <pid>`, not by closing a terminal.
+8. Bonus: Implement a function that runs a command without a shell: it takes the command as an argument array (no `sh -c`, as popen() does), and returns a file descriptor that you can use for read or for write.
+   Use fork(), exec(), dup2(), etc. behind the scenes.
+   The caller has to wait for the command: `int run_command(char *const argv[], const char *mode, pid_t *pid)`, with a second function that closes the descriptor and waits, and returns the exit status.
+   The mode is "r" or "w", not both: a pipe goes one way.
+   The check that shows why it matters: a file name with a space or a `;` in it, given to this function and given to popen().
+   posix_spawn() goes in `FURTHER.md`.
