@@ -1,0 +1,24 @@
+From dev/prompt-lab-11.txt:
+
+Exercise 03: Persistent In-Memory Database over TCP (Mutex-Synchronized)
+  Goal: Expose the in-memory key-value database from earlier labs over TCP
+  with pthread_mutex_t synchronization and commit persistence.
+  Description: Build a multithreaded TCP database server supporting
+  line-oriented commands (GET, PUT, DELETE, COMMIT, QUIT) on top of the
+  prior in-memory database (leave a clear [INSERT_PREVIOUS_DB_LAB_LINK_HERE]
+  reference placeholder).  Synchronize all database mutations and reads
+  with a single pthread_mutex_t, and persist to disk safely on COMMIT
+  (handling partial writes and optional load-on-startup).
+
+The placeholder is filled in: the database is session 07's
+bonus-synchronized-db, and the file format is session 09's
+04-persistent-db, 36-byte records with no header, so a file from session
+09 loads here.
+
+"Safely on COMMIT" is a temporary file, fsync() and rename(), under the
+lock.  The skeleton's db_commit() writes over the file with O_TRUNC, which
+works, so the TODO is a change of design and the check that makes COMMIT
+fail shows the difference.  The line reading (fdopen() and fgets() on the
+socket) is given and explained in the README; the students write the
+locks, COMMIT, PUT and DELETE, and the threads.  The server listens on
+127.0.0.1 only: the protocol has no authentication.

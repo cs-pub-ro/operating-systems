@@ -1,0 +1,18 @@
+From dev/prompt-lab-11.txt:
+
+Bonus 03: Reader-Writer Locks (pthread_rwlock_t) for Database
+Synchronization
+  Goal: Replace the single pthread_mutex_t in the TCP database server with
+  pthread_rwlock_t to allow concurrent readers.
+  Description: Upgrade Exercise 03 so GET acquires a read lock
+  (pthread_rwlock_rdlock) while PUT, DELETE, and COMMIT acquire a write
+  lock (pthread_rwlock_wrlock).  Document read/write starvation trade-offs,
+  lock ordering, and correctness under concurrent load in the full guide.
+
+db_bench is given: it writes a file of 50,000 records for the server to
+load, and runs reader clients with an optional writer.  50,000 records
+make a GET long enough (a linear search) for the lock to matter; with 100
+the two locks measure the same, which is in FURTHER.md.  Starvation is
+measured with glibc's default lock, which prefers readers, and with the
+writer-preferring kind.  Lock ordering comes with COMMIT under a read lock
+and a second mutex, in FURTHER.md.

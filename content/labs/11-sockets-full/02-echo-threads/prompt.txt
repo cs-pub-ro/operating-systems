@@ -1,0 +1,15 @@
+From dev/prompt-lab-11.txt:
+
+Exercise 02: Multithreaded Echo Server
+  Goal: Serve multiple simultaneous nc clients using one thread per
+  connection.
+  Description: Extend the echo server with pthread per connection so
+  multiple clients can connect, read/write to stdout and echo back
+  concurrently without blocking the accept() loop, properly cleaning up
+  sockets and thread resources on disconnect.
+
+The student copies send_all() and serve() from exercise 01, unchanged.
+What is new is the shared counter (TODO 2, _Atomic or a mutex) and the
+cleanup: free() and close() in the thread, pthread_detach() in main().
+The checks count the threads and the descriptors of the server after the
+clients leave.  The task is short, so that a group can reach exercise 03.
