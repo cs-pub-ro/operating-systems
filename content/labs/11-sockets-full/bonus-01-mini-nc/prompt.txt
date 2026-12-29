@@ -1,0 +1,15 @@
+From dev/prompt-lab-11.txt:
+
+Bonus 01: Minimal netcat-Style TCP Client
+  Goal: Write a C TCP client equivalent to basic nc <host> <port>.
+  Description: Connect to a TCP host/port using getaddrinfo()/socket()/
+  connect() and relay data bidirectionally between stdin/stdout and the
+  socket (e.g., using poll()/select() or a reader/writer thread pair so
+  EOF/shutdown is handled cleanly).
+
+poll() is the reference; the pair of threads is in FURTHER.md.  At the end
+of the input the client calls shutdown(SHUT_WR) and goes on until the
+server closes, which is what `nc -N` does.  The skeleton's two loops, all
+the input then all the output, show why both poll() and shutdown() are
+needed.  The test uses OpenBSD nc as the server, and a name under .invalid
+for the resolution error.

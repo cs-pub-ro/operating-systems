@@ -1,0 +1,18 @@
+From dev/prompt-lab-11.txt:
+
+Exercise 01: Echo Server (TCP socket / bind / listen / accept)
+  Goal: Build a basic TCP echo server testable with nc.
+  Description: Implement a TCP echo server that reads data from a
+  connected socket, writes it to stdout (for observability/debugging), and
+  echoes it back to the client socket until EOF/disconnect, handling EINTR
+  and partial writes properly.
+
+EINTR and partial writes do not happen in a quiet echo server, so the
+server is given a reason for them: a SIGUSR1 handler, installed without
+SA_RESTART, that asks for a report of the bytes echoed.  A client that
+sends 8 MiB and reads nothing for 10 seconds keeps the server in send(),
+and the signal then cuts a send() short, or makes it fail with EINTR.
+
+listen_tcp(), the signal handling and the accept() loop are given.  The
+stubs of send_all() and serve() work, badly: one send(), and a line that
+says the server does not echo yet.

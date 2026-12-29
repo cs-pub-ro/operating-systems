@@ -1,0 +1,44 @@
+Your task is to generate a complete, comprehensive, and highly detailed lab session prompt/specification for the **next session of the I/O chapter** covering **BSD/POSIX TCP sockets, concurrent socket servers with pthreads, thread-safe networked persistence, UNIX domain sockets, and reader-writer locks** for a 2nd-year Bachelor's level Operating Systems class.
+
+First check the current file layout and exercises. As before, be very concise and on point, do not use any extra unneeded figures of speech, inversions, etc. Use the /humanizer:humanizer skill.
+
+**Structure of the Output:**
+Provide the complete directory structures, POSIX.1-2008 / C11 compliant C code, `Makefile`s, testing scripts, and Markdown documentation for two distinct directories matching the existing lab layout:
+1.  `11-io-sockets-live/` (or matching live directory name): Minimal student-facing `README.md` (only essential requirements, function signatures, and goals—no full explanations or step-by-step solutions) plus C skeleton files with clear `TODO` markers and starter helpers where appropriate.
+2.  `11-io-sockets-full/` (or matching full directory name): Comprehensive `README.md` with in-depth explanations of every task, socket lifecycle mechanics, endianness/framing/concurrency edge cases, and design trade-offs, complete reference C solutions, `Makefile`, and automated test scripts validating all demos, exercises, and bonus tasks.
+
+**Lab Session Contents:**
+
+**Demo 01: Single-Client Time Server (TCP `socket` / `bind` / `listen` / `accept`)**
+*   **Goal:** Set up a minimal listening TCP socket, accept connections, read/inspect incoming socket data or send the current time, and test with `netcat` (`nc`).
+*   **Description:** Implement a minimal TCP time server using `socket()`, `setsockopt(..., SO_REUSEADDR, ...)`, `bind()`, `listen()`, and `accept()` that reads from the client socket and writes to `stdout` (and/or sends the formatted current time), handling client disconnect cleanly and supporting `nc` testing.
+
+**Demo 02: Multithreaded Time Server (One Thread per Connection)**
+*   **Goal:** Handle concurrent client connections by spawning a thread per accepted socket and streaming periodic updates until disconnect.
+*   **Description:** Extend the time server so each `accept()` spawns a `pthread` (passing a heap-allocated or safely owned client fd/context, avoiding `accept` race conditions). The worker thread sends the current time every second (`sleep(1)`), detects client disconnect / `EPIPE` / `SIGPIPE` (`MSG_NOSIGNAL` or `SIG_IGN`), closes the socket, and terminates cleanly.
+
+**Exercise 01: Echo Server (TCP `socket` / `bind` / `listen` / `accept`)**
+*   **Goal:** Build a basic TCP echo server testable with `nc`.
+*   **Description:** Implement a TCP echo server that reads data from a connected socket, writes it to `stdout` (for observability/debugging), and echoes it back to the client socket until EOF/disconnect, handling `EINTR` and partial writes properly.
+
+**Exercise 02: Multithreaded Echo Server**
+*   **Goal:** Serve multiple simultaneous `nc` clients using one thread per connection.
+*   **Description:** Extend the echo server with `pthread` per connection so multiple clients can connect, read/write to `stdout` and echo back concurrently without blocking the `accept()` loop, properly cleaning up sockets and thread resources on disconnect.
+
+**Exercise 03: Persistent In-Memory Database over TCP (Mutex-Synchronized)**
+*   **Goal:** Expose the in-memory key-value database from earlier labs over TCP with `pthread_mutex_t` synchronization and `commit` persistence.
+*   **Description:** Build a multithreaded TCP database server supporting line-oriented commands (`GET`, `PUT`, `DELETE`, `COMMIT`, `QUIT`) on top of the prior in-memory database (leave a clear `[INSERT_PREVIOUS_DB_LAB_LINK_HERE]` reference placeholder). Synchronize all database mutations and reads with a single `pthread_mutex_t`, and persist to disk safely on `COMMIT` (handling partial writes and optional load-on-startup).
+
+**Bonus 01: Minimal `netcat`-Style TCP Client**
+*   **Goal:** Write a C TCP client equivalent to basic `nc <host> <port>`.
+*   **Description:** Connect to a TCP host/port using `getaddrinfo()`/`socket()`/`connect()` and relay data bidirectionally between `stdin`/`stdout` and the socket (e.g., using `poll()`/`select()` or a reader/writer thread pair so EOF/shutdown is handled cleanly).
+
+**Bonus 02: UNIX Domain Sockets (`AF_UNIX`) Variant**
+*   **Goal:** Adapt a server/client from TCP (`AF_INET`) to local IPC using UNIX domain sockets (`SOCK_STREAM`, `struct sockaddr_un`).
+*   **Description:** Implement a UNIX domain socket version of the echo or time server and client, handling socket path unlinking (`unlink()` before `bind()` and cleanup on exit) and comparing local IPC overhead and permissions against TCP loopback.
+
+**Bonus 03: Reader-Writer Locks (`pthread_rwlock_t`) for Database Synchronization**
+*   **Goal:** Replace the single `pthread_mutex_t` in the TCP database server with `pthread_rwlock_t` to allow concurrent readers.
+*   **Description:** Upgrade Exercise 03 so `GET` acquires a read lock (`pthread_rwlock_rdlock`) while `PUT`, `DELETE`, and `COMMIT` acquire a write lock (`pthread_rwlock_wrlock`). Document read/write starvation trade-offs, lock ordering, and correctness under concurrent load in the `full` guide.
+
+Please generate the complete file structures, `Makefile`s, `README.md` instructions for both `live` and `full` directories, C skeleton files, C solution files, and automated test scripts. Ensure all C code compiles cleanly with `-Wall -Wextra -Werror` under POSIX.1-2008 / C11 with thorough error handling.

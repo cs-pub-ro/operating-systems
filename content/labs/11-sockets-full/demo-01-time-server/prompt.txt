@@ -1,0 +1,21 @@
+From dev/prompt-lab-11.txt:
+
+Demo 01: Single-Client Time Server (TCP socket / bind / listen / accept)
+  Goal: Set up a minimal listening TCP socket, accept connections,
+  read/inspect incoming socket data or send the current time, and test
+  with netcat (nc).
+  Description: Implement a minimal TCP time server using socket(),
+  setsockopt(..., SO_REUSEADDR, ...), bind(), listen(), and accept() that
+  reads from the client socket and writes to stdout (and/or sends the
+  formatted current time), handling client disconnect cleanly and
+  supporting nc testing.
+
+The server does both: it sends the time, then prints what the client sends
+until recv() returns 0.  The second half is what makes the demo show where
+a connection waits before accept(): a second client's line sits in its
+Recv-Q, and the listening socket's Recv-Q counts it.
+
+The skeleton has six TODOs, one per call plus the read loop.  Until TODO 5
+it waits in pause() after listen(), so the teaching assistant can connect
+with nc before there is any accept() and show the connection established
+in `ss -tn`.  Port 0 is accepted, and the port is printed, for the test.

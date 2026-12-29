@@ -1,0 +1,15 @@
+From dev/prompt-lab-11.txt:
+
+Bonus 02: UNIX Domain Sockets (AF_UNIX) Variant
+  Goal: Adapt a server/client from TCP (AF_INET) to local IPC using UNIX
+  domain sockets (SOCK_STREAM, struct sockaddr_un).
+  Description: Implement a UNIX domain socket version of the echo or time
+  server and client, handling socket path unlinking (unlink() before bind()
+  and cleanup on exit) and comparing local IPC overhead and permissions
+  against TCP loopback.
+
+One echo server with both families (`tcp <port>`, `unix <path>`), so the
+comparison runs the same code, and pingpong, a client that times round
+trips.  The overhead is measured; the permissions are shown with chmod 0
+on the socket file.  pingpong connects over TCP to 127.0.0.1 only, without
+getaddrinfo(), which is bonus 01's.

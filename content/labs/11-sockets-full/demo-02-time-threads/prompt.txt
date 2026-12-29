@@ -1,0 +1,19 @@
+From dev/prompt-lab-11.txt:
+
+Demo 02: Multithreaded Time Server (One Thread per Connection)
+  Goal: Handle concurrent client connections by spawning a thread per
+  accepted socket and streaming periodic updates until disconnect.
+  Description: Extend the time server so each accept() spawns a pthread
+  (passing a heap-allocated or safely owned client fd/context, avoiding
+  accept race conditions).  The worker thread sends the current time every
+  second (sleep(1)), detects client disconnect / EPIPE / SIGPIPE
+  (MSG_NOSIGNAL or SIG_IGN), closes the socket, and terminates cleanly.
+
+The skeleton calls serve() from the main thread and sends with flags 0,
+so as given it is a serial server that dies with SIGPIPE when its client
+leaves: both problems are on screen before the TODOs fix them.
+listen_tcp() is given; the calls were written in the first demo.
+
+The race of `&fd` is shown with kill -STOP and three connections queued,
+which makes it happen on every run; with clients that connect one at a
+time it almost never does.
